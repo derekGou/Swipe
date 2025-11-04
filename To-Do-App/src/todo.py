@@ -8,6 +8,7 @@ This module provides functions to manage a to-do list with MySQL database persis
 import pymysql
 import os
 from pathlib import Path
+import datetime
 
 # Load environment variables from .env file
 try:
@@ -69,3 +70,34 @@ class TodoApp:
         if self.connection:
             self.connection.close()
             self.connection = None
+    
+    def update(self, item: str, task_type: str, due_date: Optional[datetime] = None) -> bool:
+        if not item or not item.strip():
+            raise ValueError("Item description cannot be empty")
+        
+        if not task_type or not task_type.strip():
+            raise ValueError("Task type cannot be empty")
+        
+        self._ensure_connection()
+
+        try:
+            cursor = self.connection.cursor()
+            
+            # Insert new task
+            query = """UPDATE ToDoData SET type = %s, started = %s, due = %s, done = %s WHERE item = %s"""
+            started = datetime.now()
+            values = (item.strip(), task_type.strip(), started, due_date, None);
+            cursor.execute(query, values)
+            if cursor.rowcount > 0:
+                self._connect().commit() 
+                cursor.close()
+                self._connect().close() 
+                return True
+            else:
+                cursor.close()
+                self._connect().close() 
+                raise ValueError("Update was not successful")
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            raise Exception(f"Failed to update task: {e}")
