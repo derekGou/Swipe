@@ -2,7 +2,7 @@
 Test suite for the To-Do application
 ===================================
 
-Tests for the add(), update(), and next() functions with MySQL backend.
+Tests for the add() function with MySQL backend.
 Includes both unit tests (with mocks) and integration tests (with real database).
 """
 
@@ -16,8 +16,7 @@ import pymysql
 # Add src directory to path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from todo import TodoApp, add, update, next
-from setup_database import setup_database
+from todo import TodoApp, add
 
 # Import test utilities
 from test_utils import (
