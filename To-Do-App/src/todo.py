@@ -9,6 +9,7 @@ import pymysql
 import os
 from pathlib import Path
 from typing import Optional, Dict, Any
+from datetime import datetime
 
 # Load environment variables from .env file
 try:
@@ -70,6 +71,49 @@ class TodoApp:
         if self.connection:
             self.connection.close()
             self.connection = None
+
+    def add(self, item: str, task_type: str, due_date: Optional[datetime] = None) -> bool:
+        """
+        Add a new task to the to-do list.
+        
+        Args:
+            item (str): Description of the task
+            task_type (str): Type/category of the task
+            due_date (datetime, optional): Due date for the task
+            
+        Returns:
+            bool: True if task was added successfully, False otherwise
+        """
+        if not item or not item.strip():
+            raise ValueError("Item description cannot be empty")
+        
+        if not task_type or not task_type.strip():
+            raise ValueError("Task type cannot be empty")
+        
+        self._ensure_connection()
+        
+        try:
+            cursor = self.connection.cursor()
+            
+            # Insert new task
+            query = """
+            INSERT INTO ToDoData (item, type, started, due, done)
+            VALUES (%s, %s, %s, %s, %s)
+            """
+            
+            started = datetime.now()
+            values = (item.strip(), task_type.strip(), started, due_date, None)
+            
+            cursor.execute(query, values)
+            self.connection.commit()
+            
+            cursor.close()
+            return True
+            
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            raise Exception(f"Failed to add task: {e}")
 
     def next(self) -> Optional[Dict[str, Any]]:
         """
