@@ -69,3 +69,51 @@ class TodoApp:
         if self.connection:
             self.connection.close()
             self.connection = None
+
+    def next(self) -> Optional[Dict[str, Any]]:
+        """
+        Get the next most important task from the to-do list.
+        
+        Priority algorithm:
+        1. Overdue tasks (due date passed) - ordered by oldest due date first
+        2. Tasks with upcoming due dates - ordered by earliest due date first  
+        3. Tasks without due dates - ordered by oldest started date first
+        4. Excludes completed tasks (done != NULL)
+        
+        Returns:
+            dict: Dictionary containing task details (id, item, type, started, due, done)
+                 or None if no pending tasks found
+        """
+        self._ensure_connection()
+        
+        try:
+            cursor = self.connection.cursor()
+            
+            # Query for next most important task
+            # Priority: overdue tasks first, then tasks with due dates, then oldest tasks
+            query = """
+            SELECT id, item, type, started, due, done
+            FROM ToDoData 
+            WHERE done IS NULL
+            ORDER BY 
+                CASE 
+                    WHEN due IS NOT NULL AND due <= NOW() THEN 0  -- Overdue tasks first
+                    WHEN due IS NOT NULL THEN 1                   -- Tasks with future due dates
+                    ELSE 2                                         -- Tasks without due dates last
+                END,
+                CASE 
+                    WHEN due IS NOT NULL THEN due                 -- Order by due date
+                    ELSE started                                   -- Then by started date
+                END
+            LIMIT 1
+            """
+            
+            cursor.execute(query)
+            row = cursor.fetchone()
+            
+            cursor.close()
+            
+            return dict(row) if row else None
+            
+        except Exception as e:
+            raise Exception(f"Failed to get next task: {e}")
