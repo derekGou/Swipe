@@ -8,6 +8,7 @@ This module provides functions to manage a to-do list with MySQL database persis
 import pymysql
 import os
 from pathlib import Path
+from typing import Optional, Dict, Any
 
 # Load environment variables from .env file
 try:
