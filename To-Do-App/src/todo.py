@@ -162,3 +162,48 @@ class TodoApp:
             
         except Exception as e:
             raise Exception(f"Failed to get next task: {e}")
+
+    
+    def delete(self, task_id: int) -> bool:
+        """
+        Delete a task from the to-do list.
+        
+        Args:
+            task_id (int): ID of the task to delete
+            
+        Returns:
+            bool: True if task was deleted successfully, False otherwise
+            
+        Raises:
+            ValueError: If task_id is invalid or task not found
+            Exception: If database operation fails
+        """
+        if task_id is None or task_id <= 0:
+            raise ValueError("Task ID must be a positive integer")
+        
+        self._ensure_connection()
+        
+        try:
+            cursor = self.connection.cursor()
+            
+            # Check if task exists
+            cursor.execute("SELECT id FROM ToDoData WHERE id = %s", (task_id,))
+            if not cursor.fetchone():
+                cursor.close()
+                raise ValueError(f"Task with ID {task_id} not found")
+            
+            # Delete the task
+            query = "DELETE FROM ToDoData WHERE id = %s"
+            cursor.execute(query, (task_id,))
+            self.connection.commit()
+            
+            cursor.close()
+            return True
+            
+        except ValueError:
+            # Re-raise validation errors as-is
+            raise
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            raise Exception(f"Failed to delete task: {e}")
