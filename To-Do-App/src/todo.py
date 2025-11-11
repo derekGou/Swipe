@@ -163,6 +163,93 @@ class TodoApp:
         except Exception as e:
             raise Exception(f"Failed to get next task: {e}")
 
+    def update(self, task_id: int, item: Optional[str] = None, task_type: Optional[str] = None, 
+               due_date: Optional[datetime] = None, mark_done: Optional[bool] = None) -> bool:
+        """
+        Update an existing task in the to-do list.
+        
+        Args:
+            task_id (int): ID of the task to update
+            item (str, optional): New description for the task
+            task_type (str, optional): New type/category for the task
+            due_date (datetime, optional): New due date for the task
+            mark_done (bool, optional): True to mark as done, False to mark as not done
+            
+        Returns:
+            bool: True if task was updated successfully
+            
+        Raises:
+            ValueError: If task_id is invalid, task not found, or validation fails
+        """
+        # Validate task_id
+        if task_id is None or not isinstance(task_id, int) or task_id <= 0:
+            raise ValueError("Task ID must be a positive integer")
+        
+        # Check that at least one field is provided
+        if item is None and task_type is None and due_date is None and mark_done is None:
+            raise ValueError("At least one field must be provided for update")
+        
+        # Validate item if provided
+        if item is not None and (not item or not item.strip()):
+            raise ValueError("Item description cannot be empty")
+        
+        # Validate task_type if provided
+        if task_type is not None and (not task_type or not task_type.strip()):
+            raise ValueError("Task type cannot be empty")
+        
+        self._ensure_connection()
+        
+        try:
+            cursor = self.connection.cursor()
+            
+            # Check if task exists
+            cursor.execute("SELECT id FROM ToDoData WHERE id = %s", (task_id,))
+            if not cursor.fetchone():
+                raise ValueError(f"Task with ID {task_id} not found")
+            
+            # Build dynamic UPDATE query based on provided fields
+            update_fields = []
+            values = []
+            
+            if item is not None:
+                update_fields.append("item = %s")
+                values.append(item.strip())
+            
+            if task_type is not None:
+                update_fields.append("type = %s")
+                values.append(task_type.strip())
+            
+            if due_date is not None:
+                update_fields.append("due = %s")
+                values.append(due_date)
+            
+            if mark_done is not None:
+                if mark_done:
+                    update_fields.append("done = %s")
+                    values.append(datetime.now())
+                else:
+                    update_fields.append("done = %s")
+                    values.append(None)
+            
+            # Add task_id to values
+            values.append(task_id)
+            
+            # Execute update
+            query = f"UPDATE ToDoData SET {', '.join(update_fields)} WHERE id = %s"
+            cursor.execute(query, values)
+            self.connection.commit()
+            
+            cursor.close()
+            return True
+            
+        except ValueError:
+            # Re-raise validation errors
+            raise
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            raise Exception(f"Failed to update task: {e}")
+
     
     def delete(self, task_id: int) -> bool:
         """
