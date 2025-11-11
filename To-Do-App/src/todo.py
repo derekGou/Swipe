@@ -161,7 +161,8 @@ class TodoApp:
             return dict(row) if row else None
             
         except Exception as e:
-            raise Exception(f"Failed to get next task: {e}")    
+            raise Exception(f"Failed to get next task: {e}")
+
     def update(self, task_id: int, item: Optional[str] = None, task_type: Optional[str] = None, 
                due_date: Optional[datetime] = None, mark_done: Optional[bool] = None) -> bool:
         """
