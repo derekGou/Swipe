@@ -11,7 +11,7 @@ from typing import Dict, Any
 
 # Import test configuration
 try:
-    from test_config_env import TEST_DB_CONFIG, RUN_INTEGRATION_TESTS
+    from test_config_env import TEST_DB_CONFIG, RUN_DATABASE_TESTS
 except ImportError:
     # Fallback config if test_config_env.py doesn't exist
     TEST_DB_CONFIG = {
@@ -20,7 +20,7 @@ except ImportError:
         'password': '',
         'database': 'todoapp_test'
     }
-    RUN_INTEGRATION_TESTS = False
+    RUN_DATABASE_TESTS = False
 
 
 def get_test_db_config() -> Dict[str, Any]:
@@ -30,7 +30,7 @@ def get_test_db_config() -> Dict[str, Any]:
 
 def is_integration_tests_enabled() -> bool:
     """Check if integration tests are enabled."""
-    return RUN_INTEGRATION_TESTS
+    return RUN_DATABASE_TESTS
 
 
 def setup_test_table(db_config: Dict[str, Any] = None) -> None:

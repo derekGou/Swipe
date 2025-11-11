@@ -16,7 +16,7 @@ import pymysql
 # Add src directory to path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from todo import TodoApp, add
+from todo import TodoApp
 
 # Import test utilities
 from test_utils import (
@@ -173,7 +173,7 @@ class TestTodoAdd:
     
     @patch('todo.pymysql.connect')
     def test_add_convenience_function(self, mock_connect):
-        """Test the standalone add() convenience function."""
+        """Test the add() method with auto-close."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -181,8 +181,10 @@ class TestTodoAdd:
         mock_connection.cursor.return_value = mock_cursor
         mock_connection.open = True
         
-        # Test convenience function
-        result = add("Test task", "test")
+        # Test using TodoApp with immediate close
+        app = TodoApp()
+        result = app.add("Test task", "test")
+        app.close()
         
         # Verify it worked
         assert result is True
@@ -360,25 +362,29 @@ class TestTodoAddIntegration:
             app.close()
     
     def test_add_convenience_function_real_database(self):
-        """Test the standalone add() function with real database."""
+        """Test the add() method with real database using TodoApp."""
         db_config = get_test_db_config()
         
-        # Use convenience function
-        result = add("Convenience test", "test", **db_config)
-        assert result is True
-        
-        # Verify in database
-        connection = pymysql.connect(**db_config)
-        cursor = connection.cursor()
-        cursor.execute("SELECT * FROM ToDoData WHERE item = %s", ("Convenience test",))
-        rows = cursor.fetchall()
-        
-        assert len(rows) == 1
-        assert rows[0][1] == "Convenience test"
-        assert rows[0][2] == "test"
-        
-        cursor.close()
-        connection.close()
+        # Use TodoApp to add task
+        app = TodoApp(**db_config)
+        try:
+            result = app.add("Convenience test", "test")
+            assert result is True
+            
+            # Verify in database
+            connection = pymysql.connect(**db_config)
+            cursor = connection.cursor()
+            cursor.execute("SELECT * FROM ToDoData WHERE item = %s", ("Convenience test",))
+            rows = cursor.fetchall()
+            
+            assert len(rows) == 1
+            assert rows[0][1] == "Convenience test"
+            assert rows[0][2] == "test"
+            
+            cursor.close()
+            connection.close()
+        finally:
+            app.close()
     
     def test_add_validation_real_database(self):
         """Test input validation with real database."""

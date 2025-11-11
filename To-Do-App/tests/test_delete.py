@@ -16,7 +16,7 @@ import pymysql
 # Add src directory to path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from todo import TodoApp, delete
+from todo import TodoApp
 
 # Import test utilities
 from test_utils import (
@@ -153,7 +153,7 @@ class TestTodoDelete:
     
     @patch('todo.pymysql.connect')
     def test_delete_convenience_function(self, mock_connect):
-        """Test the standalone delete() convenience function."""
+        """Test the delete() method with auto-close."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -164,8 +164,10 @@ class TestTodoDelete:
         # Mock task exists
         mock_cursor.fetchone.return_value = {'id': 5}
         
-        # Test convenience function
-        result = delete(5)
+        # Test using TodoApp with immediate close
+        app = TodoApp()
+        result = app.delete(5)
+        app.close()
         
         # Assertions
         assert result is True
@@ -318,37 +320,38 @@ class TestTodoDeleteIntegration:
             app.close()
     
     def test_delete_convenience_function_integration(self):
-        """Integration test: Test standalone delete() function."""
+        """Integration test: Test delete() method with TodoApp."""
         db_config = get_test_db_config()
         
         # Add a task using TodoApp
         app = TodoApp(**db_config)
-        app.add("Task for convenience delete", "test")
-        
-        # Get the task ID
-        connection = pymysql.connect(**db_config, cursorclass=pymysql.cursors.DictCursor)
-        cursor = connection.cursor()
-        cursor.execute("SELECT id FROM ToDoData WHERE item = %s", ("Task for convenience delete",))
-        task = cursor.fetchone()
-        task_id = task['id']
-        cursor.close()
-        connection.close()
-        
-        app.close()
-        
-        # Delete using convenience function
-        result = delete(task_id, **db_config)
-        assert result is True
-        
-        # Verify task is deleted
-        connection = pymysql.connect(**db_config, cursorclass=pymysql.cursors.DictCursor)
-        cursor = connection.cursor()
-        cursor.execute("SELECT * FROM ToDoData WHERE id = %s", (task_id,))
-        deleted_task = cursor.fetchone()
-        cursor.close()
-        connection.close()
-        
-        assert deleted_task is None
+        try:
+            app.add("Task for convenience delete", "test")
+            
+            # Get the task ID
+            connection = pymysql.connect(**db_config, cursorclass=pymysql.cursors.DictCursor)
+            cursor = connection.cursor()
+            cursor.execute("SELECT id FROM ToDoData WHERE item = %s", ("Task for convenience delete",))
+            task = cursor.fetchone()
+            task_id = task['id']
+            cursor.close()
+            connection.close()
+            
+            # Delete using TodoApp method
+            result = app.delete(task_id)
+            assert result is True
+            
+            # Verify task is deleted
+            connection = pymysql.connect(**db_config, cursorclass=pymysql.cursors.DictCursor)
+            cursor = connection.cursor()
+            cursor.execute("SELECT * FROM ToDoData WHERE id = %s", (task_id,))
+            deleted_task = cursor.fetchone()
+            cursor.close()
+            connection.close()
+            
+            assert deleted_task is None
+        finally:
+            app.close()
 
 
 if __name__ == '__main__':
