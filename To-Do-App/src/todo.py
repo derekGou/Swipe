@@ -8,7 +8,8 @@ This module provides functions to manage a to-do list with MySQL database persis
 import pymysql
 import os
 from pathlib import Path
-import datetime
+from typing import Optional, Dict, Any
+from datetime import datetime
 
 # Load environment variables from .env file
 try:
@@ -70,7 +71,97 @@ class TodoApp:
         if self.connection:
             self.connection.close()
             self.connection = None
-    
+
+    def add(self, item: str, task_type: str, due_date: Optional[datetime] = None) -> bool:
+        """
+        Add a new task to the to-do list.
+        
+        Args:
+            item (str): Description of the task
+            task_type (str): Type/category of the task
+            due_date (datetime, optional): Due date for the task
+            
+        Returns:
+            bool: True if task was added successfully, False otherwise
+        """
+        if not item or not item.strip():
+            raise ValueError("Item description cannot be empty")
+        
+        if not task_type or not task_type.strip():
+            raise ValueError("Task type cannot be empty")
+        
+        self._ensure_connection()
+        
+        try:
+            cursor = self.connection.cursor()
+            
+            # Insert new task
+            query = """
+            INSERT INTO ToDoData (item, type, started, due, done)
+            VALUES (%s, %s, %s, %s, %s)
+            """
+            
+            started = datetime.now()
+            values = (item.strip(), task_type.strip(), started, due_date, None)
+            
+            cursor.execute(query, values)
+            self.connection.commit()
+            
+            cursor.close()
+            return True
+            
+        except Exception as e:
+            if self.connection:
+                self.connection.rollback()
+            raise Exception(f"Failed to add task: {e}")
+
+    def next(self) -> Optional[Dict[str, Any]]:
+        """
+        Get the next most important task from the to-do list.
+        
+        Priority algorithm:
+        1. Overdue tasks (due date passed) - ordered by oldest due date first
+        2. Tasks with upcoming due dates - ordered by earliest due date first  
+        3. Tasks without due dates - ordered by oldest started date first
+        4. Excludes completed tasks (done != NULL)
+        
+        Returns:
+            dict: Dictionary containing task details (id, item, type, started, due, done)
+                 or None if no pending tasks found
+        """
+        self._ensure_connection()
+        
+        try:
+            cursor = self.connection.cursor()
+            
+            # Query for next most important task
+            # Priority: overdue tasks first, then tasks with due dates, then oldest tasks
+            query = """
+            SELECT id, item, type, started, due, done
+            FROM ToDoData 
+            WHERE done IS NULL
+            ORDER BY 
+                CASE 
+                    WHEN due IS NOT NULL AND due <= NOW() THEN 0  -- Overdue tasks first
+                    WHEN due IS NOT NULL THEN 1                   -- Tasks with future due dates
+                    ELSE 2                                         -- Tasks without due dates last
+                END,
+                CASE 
+                    WHEN due IS NOT NULL THEN due                 -- Order by due date
+                    ELSE started                                   -- Then by started date
+                END
+            LIMIT 1
+            """
+            
+            cursor.execute(query)
+            row = cursor.fetchone()
+            
+            cursor.close()
+            
+            return dict(row) if row else None
+            
+        except Exception as e:
+            raise Exception(f"Failed to get next task: {e}")    
     def update(self, item: str, task_type: str, due_date: Optional[datetime] = None) -> bool:
         if not item or not item.strip():
             raise ValueError("Item description cannot be empty")
