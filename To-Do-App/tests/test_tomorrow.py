@@ -1,8 +1,8 @@
 """
-Test suite for the today() function
-===================================
+Test suite for the tomorrow() function
+======================================
 
-Tests for the today() function with MySQL backend.
+Tests for the tomorrow() function with MySQL backend.
 Includes both unit tests (with mocks) and integration tests (with real database).
 """
 
@@ -27,12 +27,12 @@ from test_utils import (
 )
 
 
-class TestTodoToday:
-    """Test cases for the today() function."""
+class TestTodoTomorrow:
+    """Test cases for the tomorrow() function."""
     
     @patch('todo.pymysql.connect')
-    def test_today_returns_list(self, mock_connect):
-        """Test that today() returns a list."""
+    def test_tomorrow_returns_list(self, mock_connect):
+        """Test that tomorrow() returns a list."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -44,15 +44,15 @@ class TestTodoToday:
         mock_cursor.fetchall.return_value = []
         
         app = TodoApp()
-        result = app.today()
+        result = app.tomorrow()
         
         # Should return a list (even if empty)
         assert isinstance(result, list)
         assert len(result) == 0
     
     @patch('todo.pymysql.connect')
-    def test_today_with_tasks(self, mock_connect):
-        """Test today() returns tasks due today."""
+    def test_tomorrow_with_tasks(self, mock_connect):
+        """Test tomorrow() returns tasks due tomorrow."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -60,47 +60,47 @@ class TestTodoToday:
         mock_connection.cursor.return_value = mock_cursor
         mock_connection.open = True
         
-        # Mock tasks due today
-        today = datetime.now().replace(hour=10, minute=0, second=0, microsecond=0)
+        # Mock tasks due tomorrow
+        tomorrow = (datetime.now() + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
         mock_tasks = [
             {
                 'id': 1,
-                'item': 'Morning task',
+                'item': 'Morning task tomorrow',
                 'type': 'work',
                 'started': datetime.now(),
-                'due': today,
+                'due': tomorrow,
                 'done': None
             },
             {
                 'id': 2,
-                'item': 'Afternoon task',
+                'item': 'Afternoon task tomorrow',
                 'type': 'personal',
                 'started': datetime.now(),
-                'due': today.replace(hour=14),
+                'due': tomorrow.replace(hour=14),
                 'done': None
             }
         ]
         mock_cursor.fetchall.return_value = mock_tasks
         
         app = TodoApp()
-        result = app.today()
+        result = app.tomorrow()
         
         # Assertions
         assert isinstance(result, list)
         assert len(result) == 2
-        assert result[0]['item'] == 'Morning task'
-        assert result[1]['item'] == 'Afternoon task'
+        assert result[0]['item'] == 'Morning task tomorrow'
+        assert result[1]['item'] == 'Afternoon task tomorrow'
         
         # Verify SQL query
         mock_cursor.execute.assert_called_once()
         call_args = mock_cursor.execute.call_args[0][0]
-        assert "DATE(due) = CURDATE()" in call_args
+        assert "DATE(due) = CURDATE() + INTERVAL 1 DAY" in call_args
         assert "done IS NULL" in call_args
         assert "ORDER BY due ASC" in call_args
     
     @patch('todo.pymysql.connect')
-    def test_today_filters_incomplete_only(self, mock_connect):
-        """Test that today() only returns incomplete tasks."""
+    def test_tomorrow_filters_incomplete_only(self, mock_connect):
+        """Test that tomorrow() only returns incomplete tasks."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -112,15 +112,15 @@ class TestTodoToday:
         mock_cursor.fetchall.return_value = []
         
         app = TodoApp()
-        result = app.today()
+        result = app.tomorrow()
         
         # Verify query filters by done IS NULL
         call_args = mock_cursor.execute.call_args[0][0]
         assert "done IS NULL" in call_args
     
     @patch('todo.pymysql.connect')
-    def test_today_orders_by_due_time(self, mock_connect):
-        """Test that today() orders tasks by due time."""
+    def test_tomorrow_orders_by_due_time(self, mock_connect):
+        """Test that tomorrow() orders tasks by due time."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -131,15 +131,15 @@ class TestTodoToday:
         mock_cursor.fetchall.return_value = []
         
         app = TodoApp()
-        result = app.today()
+        result = app.tomorrow()
         
         # Verify ORDER BY due ASC
         call_args = mock_cursor.execute.call_args[0][0]
         assert "ORDER BY due ASC" in call_args
     
     @patch('todo.pymysql.connect')
-    def test_today_uses_curdate(self, mock_connect):
-        """Test that today() uses CURDATE() for date comparison."""
+    def test_tomorrow_uses_interval(self, mock_connect):
+        """Test that tomorrow() uses CURDATE() + INTERVAL 1 DAY for date comparison."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -150,15 +150,15 @@ class TestTodoToday:
         mock_cursor.fetchall.return_value = []
         
         app = TodoApp()
-        result = app.today()
+        result = app.tomorrow()
         
-        # Verify DATE(due) = CURDATE() is used
+        # Verify DATE(due) = CURDATE() + INTERVAL 1 DAY is used
         call_args = mock_cursor.execute.call_args[0][0]
-        assert "DATE(due) = CURDATE()" in call_args
+        assert "DATE(due) = CURDATE() + INTERVAL 1 DAY" in call_args
     
     @patch('todo.pymysql.connect')
-    def test_today_returns_dict_list(self, mock_connect):
-        """Test that today() returns list of dictionaries."""
+    def test_tomorrow_returns_dict_list(self, mock_connect):
+        """Test that tomorrow() returns list of dictionaries."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -167,19 +167,19 @@ class TestTodoToday:
         mock_connection.open = True
         
         # Mock task with all expected keys
-        today = datetime.now()
+        tomorrow = datetime.now() + timedelta(days=1)
         mock_task = {
             'id': 1,
             'item': 'Test task',
             'type': 'test',
-            'started': today,
-            'due': today,
+            'started': datetime.now(),
+            'due': tomorrow,
             'done': None
         }
         mock_cursor.fetchall.return_value = [mock_task]
         
         app = TodoApp()
-        result = app.today()
+        result = app.tomorrow()
         
         # Verify structure
         assert isinstance(result, list)
@@ -192,8 +192,8 @@ class TestTodoToday:
             assert key in result[0]
     
     @patch('todo.pymysql.connect')
-    def test_today_database_error(self, mock_connect):
-        """Test handling of database errors during today()."""
+    def test_tomorrow_database_error(self, mock_connect):
+        """Test handling of database errors during tomorrow()."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -206,12 +206,12 @@ class TestTodoToday:
         
         app = TodoApp()
         
-        with pytest.raises(Exception, match="Failed to get today's tasks"):
-            app.today()
+        with pytest.raises(Exception, match="Failed to get tomorrow's tasks"):
+            app.tomorrow()
     
     @patch('todo.pymysql.connect')
-    def test_today_empty_result(self, mock_connect):
-        """Test today() with no tasks returns empty list."""
+    def test_tomorrow_empty_result(self, mock_connect):
+        """Test tomorrow() with no tasks returns empty list."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -223,14 +223,14 @@ class TestTodoToday:
         mock_cursor.fetchall.return_value = []
         
         app = TodoApp()
-        result = app.today()
+        result = app.tomorrow()
         
         assert result == []
         assert isinstance(result, list)
     
     @patch('todo.pymysql.connect')
-    def test_today_cursor_closed(self, mock_connect):
-        """Test that cursor is properly closed after today()."""
+    def test_tomorrow_cursor_closed(self, mock_connect):
+        """Test that cursor is properly closed after tomorrow()."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -241,15 +241,15 @@ class TestTodoToday:
         mock_cursor.fetchall.return_value = []
         
         app = TodoApp()
-        result = app.today()
+        result = app.tomorrow()
         
         # Verify cursor was closed
         mock_cursor.close.assert_called_once()
 
 
 @pytest.mark.skipif(not is_integration_tests_enabled(), reason="Integration tests disabled in config")
-class TestTodoTodayIntegration:
-    """Integration tests for the today() function using real MySQL database."""
+class TestTodoTomorrowIntegration:
+    """Integration tests for the tomorrow() function using real MySQL database."""
     
     @classmethod
     def setup_class(cls):
@@ -268,41 +268,41 @@ class TestTodoTodayIntegration:
         except Exception as e:
             pytest.skip(f"Could not clean test data: {e}")
     
-    def test_today_real_database(self):
-        """Test getting today's tasks with real database."""
+    def test_tomorrow_real_database(self):
+        """Test getting tomorrow's tasks with real database."""
         db_config = get_test_db_config()
         app = TodoApp(**db_config)
         
         try:
-            # Add tasks for today
+            # Add tasks for tomorrow
             now = datetime.now()
-            today_morning = now.replace(hour=9, minute=0, second=0, microsecond=0)
-            today_afternoon = now.replace(hour=14, minute=0, second=0, microsecond=0)
+            tomorrow_morning = (now + timedelta(days=1)).replace(hour=9, minute=0, second=0, microsecond=0)
+            tomorrow_afternoon = (now + timedelta(days=1)).replace(hour=14, minute=0, second=0, microsecond=0)
             
-            app.add("Morning task today", "work", today_morning)
-            app.add("Afternoon task today", "personal", today_afternoon)
+            app.add("Morning task tomorrow", "work", tomorrow_morning)
+            app.add("Afternoon task tomorrow", "personal", tomorrow_afternoon)
             
-            # Get today's tasks
-            result = app.today()
+            # Get tomorrow's tasks
+            result = app.tomorrow()
             
             # Assertions
             assert isinstance(result, list)
             assert len(result) == 2
             
             # Should be ordered by time
-            assert result[0]['item'] == "Morning task today"
-            assert result[1]['item'] == "Afternoon task today"
+            assert result[0]['item'] == "Morning task tomorrow"
+            assert result[1]['item'] == "Afternoon task tomorrow"
             
             # All should be incomplete
             for task in result:
                 assert task['done'] is None
             
         finally:
-            cleanup_test_data(db_config, "%task today%")
+            cleanup_test_data(db_config, "%task tomorrow%")
             app.close()
     
-    def test_today_excludes_other_dates(self):
-        """Test that today() excludes tasks from other dates."""
+    def test_tomorrow_excludes_other_dates(self):
+        """Test that tomorrow() excludes tasks from other dates."""
         db_config = get_test_db_config()
         app = TodoApp(**db_config)
         
@@ -310,43 +310,43 @@ class TestTodoTodayIntegration:
             # Add tasks for different dates
             now = datetime.now()
             today = now.replace(hour=10, minute=0, second=0, microsecond=0)
-            yesterday = (now - timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
             tomorrow = (now + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+            day_after = (now + timedelta(days=2)).replace(hour=10, minute=0, second=0, microsecond=0)
             
             app.add("Task for today", "work", today)
-            app.add("Task from yesterday", "work", yesterday)
             app.add("Task for tomorrow", "work", tomorrow)
+            app.add("Task for day after", "work", day_after)
             
-            # Get today's tasks
-            result = app.today()
+            # Get tomorrow's tasks
+            result = app.tomorrow()
             
-            # Should only return today's task
+            # Should only return tomorrow's task
             assert len(result) == 1
-            assert result[0]['item'] == "Task for today"
+            assert result[0]['item'] == "Task for tomorrow"
             
         finally:
             cleanup_test_data(db_config, "Task for today%")
-            cleanup_test_data(db_config, "Task from yesterday%")
             cleanup_test_data(db_config, "Task for tomorrow%")
+            cleanup_test_data(db_config, "Task for day after%")
             app.close()
     
-    def test_today_excludes_completed_tasks(self):
-        """Test that today() excludes completed tasks."""
+    def test_tomorrow_excludes_completed_tasks(self):
+        """Test that tomorrow() excludes completed tasks."""
         db_config = get_test_db_config()
         app = TodoApp(**db_config)
         
         try:
-            # Add tasks for today
+            # Add tasks for tomorrow
             now = datetime.now()
-            today = now.replace(hour=10, minute=0, second=0, microsecond=0)
+            tomorrow = (now + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
             
-            app.add("Incomplete task today", "work", today)
-            app.add("Completed task today", "work", today)
+            app.add("Incomplete task tomorrow", "work", tomorrow)
+            app.add("Completed task tomorrow", "work", tomorrow)
             
             # Get task IDs
             connection = pymysql.connect(**db_config, cursorclass=pymysql.cursors.DictCursor)
             cursor = connection.cursor()
-            cursor.execute("SELECT id FROM ToDoData WHERE item = %s", ("Completed task today",))
+            cursor.execute("SELECT id FROM ToDoData WHERE item = %s", ("Completed task tomorrow",))
             row = cursor.fetchone()
             completed_task_id = row['id'] if row else None
             cursor.close()
@@ -356,45 +356,45 @@ class TestTodoTodayIntegration:
             if completed_task_id:
                 app.update(completed_task_id, mark_done=True)
             
-            # Get today's tasks
-            result = app.today()
+            # Get tomorrow's tasks
+            result = app.tomorrow()
             
             # Should only return incomplete task
             assert len(result) == 1
-            assert result[0]['item'] == "Incomplete task today"
+            assert result[0]['item'] == "Incomplete task tomorrow"
             assert result[0]['done'] is None
             
         finally:
-            cleanup_test_data(db_config, "%task today%")
+            cleanup_test_data(db_config, "%task tomorrow%")
             app.close()
     
-    def test_today_excludes_no_due_date(self):
-        """Test that today() excludes tasks without due dates."""
+    def test_tomorrow_excludes_no_due_date(self):
+        """Test that tomorrow() excludes tasks without due dates."""
         db_config = get_test_db_config()
         app = TodoApp(**db_config)
         
         try:
             # Add tasks
             now = datetime.now()
-            today = now.replace(hour=10, minute=0, second=0, microsecond=0)
+            tomorrow = (now + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
             
-            app.add("Task with due date today", "work", today)
+            app.add("Task with due date tomorrow", "work", tomorrow)
             app.add("Task without due date", "work")  # No due date
             
-            # Get today's tasks
-            result = app.today()
+            # Get tomorrow's tasks
+            result = app.tomorrow()
             
-            # Should only return task with today's due date
+            # Should only return task with tomorrow's due date
             assert len(result) == 1
-            assert result[0]['item'] == "Task with due date today"
+            assert result[0]['item'] == "Task with due date tomorrow"
             
         finally:
-            cleanup_test_data(db_config, "Task with due date today%")
+            cleanup_test_data(db_config, "Task with due date tomorrow%")
             cleanup_test_data(db_config, "Task without due date%")
             app.close()
     
-    def test_today_empty_when_no_tasks(self):
-        """Test today() returns empty list when no tasks due today."""
+    def test_tomorrow_empty_when_no_tasks(self):
+        """Test tomorrow() returns empty list when no tasks due tomorrow."""
         db_config = get_test_db_config()
         app = TodoApp(**db_config)
         
@@ -402,8 +402,8 @@ class TestTodoTodayIntegration:
             # Clean up to ensure no tasks
             cleanup_test_data(db_config, "%")
             
-            # Get today's tasks
-            result = app.today()
+            # Get tomorrow's tasks
+            result = app.tomorrow()
             
             # Should return empty list
             assert result == []
@@ -412,26 +412,27 @@ class TestTodoTodayIntegration:
         finally:
             app.close()
     
-    def test_today_multiple_times_same_date(self):
-        """Test today() with multiple tasks at different times."""
+    def test_tomorrow_multiple_times_same_date(self):
+        """Test tomorrow() with multiple tasks at different times."""
         db_config = get_test_db_config()
         app = TodoApp(**db_config)
         
         try:
-            # Add multiple tasks for today at different times
+            # Add multiple tasks for tomorrow at different times
             now = datetime.now()
+            tomorrow_base = now + timedelta(days=1)
             times = [
-                now.replace(hour=8, minute=0, second=0, microsecond=0),
-                now.replace(hour=12, minute=0, second=0, microsecond=0),
-                now.replace(hour=16, minute=0, second=0, microsecond=0),
-                now.replace(hour=20, minute=0, second=0, microsecond=0),
+                tomorrow_base.replace(hour=8, minute=0, second=0, microsecond=0),
+                tomorrow_base.replace(hour=12, minute=0, second=0, microsecond=0),
+                tomorrow_base.replace(hour=16, minute=0, second=0, microsecond=0),
+                tomorrow_base.replace(hour=20, minute=0, second=0, microsecond=0),
             ]
             
             for i, time in enumerate(times):
-                app.add(f"Task at {time.hour}:00", "work", time)
+                app.add(f"Tomorrow task at {time.hour}:00", "work", time)
             
-            # Get today's tasks
-            result = app.today()
+            # Get tomorrow's tasks
+            result = app.tomorrow()
             
             # Should return all 4 tasks
             assert len(result) == 4
@@ -441,46 +442,46 @@ class TestTodoTodayIntegration:
                 assert result[i]['due'] <= result[i + 1]['due']
             
         finally:
-            cleanup_test_data(db_config, "Task at%")
+            cleanup_test_data(db_config, "Tomorrow task at%")
             app.close()
     
-    def test_today_convenience_function(self):
-        """Test the today() method with real database using TodoApp."""
+    def test_tomorrow_convenience_function(self):
+        """Test the tomorrow() method with real database using TodoApp."""
         db_config = get_test_db_config()
         
         app = TodoApp(**db_config)
         try:
-            # Add a task for today
+            # Add a task for tomorrow
             now = datetime.now()
-            today = now.replace(hour=15, minute=0, second=0, microsecond=0)
-            app.add("Convenience today test", "test", today)
+            tomorrow = (now + timedelta(days=1)).replace(hour=15, minute=0, second=0, microsecond=0)
+            app.add("Convenience tomorrow test", "test", tomorrow)
             
-            # Get today's tasks using TodoApp method
-            result = app.today()
+            # Get tomorrow's tasks using TodoApp method
+            result = app.tomorrow()
             
             assert isinstance(result, list)
             assert len(result) == 1
-            assert result[0]['item'] == "Convenience today test"
+            assert result[0]['item'] == "Convenience tomorrow test"
             assert result[0]['type'] == "test"
             assert result[0]['done'] is None
             
         finally:
-            cleanup_test_data(db_config, "Convenience today test%")
+            cleanup_test_data(db_config, "Convenience tomorrow test%")
             app.close()
     
-    def test_today_return_structure(self):
-        """Test that today() returns correct data structure."""
+    def test_tomorrow_return_structure(self):
+        """Test that tomorrow() returns correct data structure."""
         db_config = get_test_db_config()
         app = TodoApp(**db_config)
         
         try:
-            # Add a task for today
+            # Add a task for tomorrow
             now = datetime.now()
-            today = now.replace(hour=10, minute=0, second=0, microsecond=0)
-            app.add("Structure test task", "test", today)
+            tomorrow = (now + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+            app.add("Structure test task", "test", tomorrow)
             
-            # Get today's tasks
-            result = app.today()
+            # Get tomorrow's tasks
+            result = app.tomorrow()
             
             # Verify structure
             assert isinstance(result, list)
@@ -504,6 +505,32 @@ class TestTodoTodayIntegration:
             
         finally:
             cleanup_test_data(db_config, "Structure test task%")
+            app.close()
+    
+    def test_tomorrow_excludes_today(self):
+        """Test that tomorrow() specifically excludes today's tasks."""
+        db_config = get_test_db_config()
+        app = TodoApp(**db_config)
+        
+        try:
+            # Add tasks for today and tomorrow
+            now = datetime.now()
+            today = now.replace(hour=10, minute=0, second=0, microsecond=0)
+            tomorrow = (now + timedelta(days=1)).replace(hour=10, minute=0, second=0, microsecond=0)
+            
+            app.add("Today's task", "work", today)
+            app.add("Tomorrow's task", "work", tomorrow)
+            
+            # Get tomorrow's tasks
+            result = app.tomorrow()
+            
+            # Should only return tomorrow's task, not today's
+            assert len(result) == 1
+            assert result[0]['item'] == "Tomorrow's task"
+            
+        finally:
+            cleanup_test_data(db_config, "Today's task%")
+            cleanup_test_data(db_config, "Tomorrow's task%")
             app.close()
 
 
