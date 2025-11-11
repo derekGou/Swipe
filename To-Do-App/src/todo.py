@@ -295,6 +295,41 @@ class TodoApp:
                 self.connection.rollback()
             raise Exception(f"Failed to delete task: {e}")
 
+    def today(self) -> list:
+        """
+        Get all incomplete tasks due today for the current user.
+        
+        Returns:
+            list: List of dictionaries containing task details (id, item, type, started, due, done)
+                  Returns empty list if no tasks are due today
+        """
+        self._ensure_connection()
+        
+        try:
+            cursor = self.connection.cursor()
+            
+            # Query for tasks due today (any time during current date)
+            # Filters: incomplete tasks (done IS NULL), due date is today
+            query = """
+            SELECT id, item, type, started, due, done
+            FROM ToDoData 
+            WHERE done IS NULL
+              AND DATE(due) = CURDATE()
+            ORDER BY due ASC
+            """
+            
+            cursor.execute(query)
+            rows = cursor.fetchall()
+            
+            cursor.close()
+            
+            # Convert rows to list of dictionaries
+            return [dict(row) for row in rows] if rows else []
+            
+        except Exception as e:
+            raise Exception(f"Failed to get today's tasks: {e}")
+
+
     def tomorrow(self) -> list:
         """
         Get all incomplete tasks due tomorrow for the current user.
