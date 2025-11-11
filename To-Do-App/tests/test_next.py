@@ -16,7 +16,7 @@ import pymysql
 # Add src directory to path for imports
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'src'))
 
-from todo import TodoApp, add, next
+from todo import TodoApp
 
 # Import test utilities
 from test_utils import (
@@ -215,7 +215,7 @@ class TestTodoNext:
     
     @patch('todo.pymysql.connect')
     def test_next_convenience_function(self, mock_connect):
-        """Test the convenience next() function."""
+        """Test the next() method with auto-close."""
         # Setup mock
         mock_connection = MagicMock()
         mock_cursor = MagicMock()
@@ -233,8 +233,10 @@ class TestTodoNext:
         }
         mock_cursor.fetchone.return_value = mock_task
         
-        # Test convenience function
-        result = next()
+        # Test using TodoApp with immediate close
+        app = TodoApp()
+        result = app.next()
+        app.close()
         
         # Assertions
         assert result is not None
@@ -424,15 +426,16 @@ class TestTodoNextIntegration:
             app.close()
     
     def test_next_convenience_function_real_database(self):
-        """Test the convenience next() function with real database."""
+        """Test the next() method with real database using TodoApp."""
         db_config = get_test_db_config()
         
+        app = TodoApp(**db_config)
         try:
-            # Add a task using convenience add function
-            add("Convenience next test", "test", **db_config)
+            # Add a task using TodoApp
+            app.add("Convenience next test", "test")
             
-            # Get next task using convenience function
-            result = next(**db_config)
+            # Get next task using TodoApp method
+            result = app.next()
             
             assert result is not None
             assert result['item'] == "Convenience next test"
@@ -440,6 +443,7 @@ class TestTodoNextIntegration:
             assert result['done'] is None
             
         finally:
+            app.close()
             cleanup_test_data(db_config, "Convenience next test%")
     
     def test_next_multiple_overdue_tasks_real_database(self):
