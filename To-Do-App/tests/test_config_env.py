@@ -20,7 +20,7 @@ try:
     }
     
     # Convert string to boolean
-    RUN_INTEGRATION_TESTS = os.getenv('RUN_INTEGRATION_TESTS', 'false').lower() in ('true', '1', 'yes', 'on')
+    RUN_DATABASE_TESTS = os.getenv('RUN_DATABASE_TESTS', 'false').lower() in ('true', '1', 'yes', 'on')
     
 except ImportError:
     # Fallback if python-dotenv is not available
@@ -31,4 +31,4 @@ except ImportError:
         'password': '',
         'database': 'se101_a5karmal'
     }
-    RUN_INTEGRATION_TESTS = True
+    RUN_DATABASE_TESTS = True
