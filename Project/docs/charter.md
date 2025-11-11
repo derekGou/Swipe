@@ -209,6 +209,8 @@ GestureSlide is an innovative presentation tool that revolutionizes how users in
 
 ## Sprint and Planning
 
+Scrum Master is Pasha Khoshkebari. He is in charge of planning all future sprints.
+
 - **Sprint** 1: Research and understand existing libraries that use MediaPipe
 - **Sprint 2**: Further testing on potential libraries and models we can use
 - **Sprint** 3: Develop an initial MVP of a gesture recognition model and pdf viwer that supports custom functions.
