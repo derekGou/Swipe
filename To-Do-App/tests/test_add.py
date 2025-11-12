@@ -283,11 +283,11 @@ class TestTodoAddIntegration:
             rows = cursor.fetchall()
             
             assert len(rows) == 1
-            assert rows[0][1] == "Test task"  # item column
-            assert rows[0][2] == "test"       # type column
-            assert rows[0][3] is not None     # started column
-            assert rows[0][4] is None         # due column (None)
-            assert rows[0][5] is None         # done column (None)
+            assert rows[0][2] == "Test task"  # item column (userid is now at index 1)
+            assert rows[0][3] == "test"       # type column
+            assert rows[0][4] is not None     # started column
+            assert rows[0][5] is None         # due column (None)
+            assert rows[0][6] is None         # done column (None)
             
             cursor.close()
             connection.close()
@@ -312,9 +312,9 @@ class TestTodoAddIntegration:
             rows = cursor.fetchall()
             
             assert len(rows) == 1
-            assert rows[0][1] == "Christmas shopping"
-            assert rows[0][2] == "personal"
-            assert rows[0][4] == due_date  # due date matches
+            assert rows[0][2] == "Christmas shopping"  # item column (userid is now at index 1)
+            assert rows[0][3] == "personal"
+            assert rows[0][5] == due_date  # due date matches
             
             cursor.close()
             connection.close()
@@ -378,8 +378,8 @@ class TestTodoAddIntegration:
             rows = cursor.fetchall()
             
             assert len(rows) == 1
-            assert rows[0][1] == "Convenience test"
-            assert rows[0][2] == "test"
+            assert rows[0][2] == "Convenience test"  # item column (userid is now at index 1)
+            assert rows[0][3] == "test"
             
             cursor.close()
             connection.close()

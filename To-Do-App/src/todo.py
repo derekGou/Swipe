@@ -95,10 +95,10 @@ class TodoApp:
         try:
             cursor = self.connection.cursor()
             
-            # Insert new task
+            # Insert new task with userid from database session
             query = """
-            INSERT INTO ToDoData (item, type, started, due, done)
-            VALUES (%s, %s, %s, %s, %s)
+            INSERT INTO ToDoData (userid, item, type, started, due, done)
+            VALUES (USER(), %s, %s, %s, %s, %s)
             """
             
             started = datetime.now()
@@ -134,19 +134,19 @@ class TodoApp:
         try:
             cursor = self.connection.cursor()
             
-            # Query for next most important task
+            # Query for next most important task for current user
             # Priority: overdue tasks first, then tasks with due dates, then oldest tasks
             query = """
             SELECT id, item, type, started, due, done
-            FROM ToDoData 
-            WHERE done IS NULL
-            ORDER BY 
-                CASE 
+            FROM ToDoData
+            WHERE done IS NULL AND userid = USER()
+            ORDER BY
+                CASE
                     WHEN due IS NOT NULL AND due <= NOW() THEN 0  -- Overdue tasks first
                     WHEN due IS NOT NULL THEN 1                   -- Tasks with future due dates
                     ELSE 2                                         -- Tasks without due dates last
                 END,
-                CASE 
+                CASE
                     WHEN due IS NOT NULL THEN due                 -- Order by due date
                     ELSE started                                   -- Then by started date
                 END
@@ -202,8 +202,8 @@ class TodoApp:
         try:
             cursor = self.connection.cursor()
             
-            # Check if task exists
-            cursor.execute("SELECT id FROM ToDoData WHERE id = %s", (task_id,))
+            # Check if task exists for current user
+            cursor.execute("SELECT id FROM ToDoData WHERE id = %s AND userid = USER()", (task_id,))
             if not cursor.fetchone():
                 raise ValueError(f"Task with ID {task_id} not found")
             
@@ -273,14 +273,14 @@ class TodoApp:
         try:
             cursor = self.connection.cursor()
             
-            # Check if task exists
-            cursor.execute("SELECT id FROM ToDoData WHERE id = %s", (task_id,))
+            # Check if task exists for current user
+            cursor.execute("SELECT id FROM ToDoData WHERE id = %s AND userid = USER()", (task_id,))
             if not cursor.fetchone():
                 cursor.close()
                 raise ValueError(f"Task with ID {task_id} not found")
-            
-            # Delete the task
-            query = "DELETE FROM ToDoData WHERE id = %s"
+
+            # Delete the task (already verified it belongs to current user)
+            query = "DELETE FROM ToDoData WHERE id = %s AND userid = USER()"
             cursor.execute(query, (task_id,))
             self.connection.commit()
             
@@ -308,13 +308,14 @@ class TodoApp:
         try:
             cursor = self.connection.cursor()
             
-            # Query for tasks due today (any time during current date)
-            # Filters: incomplete tasks (done IS NULL), due date is today
+            # Query for tasks due today (any time during current date) for current user
+            # Filters: incomplete tasks (done IS NULL), due date is today, current user's tasks
             query = """
             SELECT id, item, type, started, due, done
-            FROM ToDoData 
+            FROM ToDoData
             WHERE done IS NULL
               AND DATE(due) = CURDATE()
+              AND userid = USER()
             ORDER BY due ASC
             """
             
@@ -343,13 +344,14 @@ class TodoApp:
         try:
             cursor = self.connection.cursor()
             
-            # Query for tasks due tomorrow (any time during next calendar day)
-            # Filters: incomplete tasks (done IS NULL), due date is tomorrow
+            # Query for tasks due tomorrow (any time during next calendar day) for current user
+            # Filters: incomplete tasks (done IS NULL), due date is tomorrow, current user's tasks
             query = """
             SELECT id, item, type, started, due, done
-            FROM ToDoData 
+            FROM ToDoData
             WHERE done IS NULL
               AND DATE(due) = CURDATE() + INTERVAL 1 DAY
+              AND userid = USER()
             ORDER BY due ASC
             """
             
