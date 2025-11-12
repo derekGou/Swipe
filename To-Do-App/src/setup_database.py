@@ -40,13 +40,14 @@ def setup_database(host: str, user: str, password: str, database_name: str):
         create_table_query = """
         CREATE TABLE IF NOT EXISTS ToDoData (
             id INT AUTO_INCREMENT PRIMARY KEY,
+            userid VARCHAR(255) NOT NULL,
             item VARCHAR(255) NOT NULL,
             type VARCHAR(255) NOT NULL,
             started DATETIME NOT NULL,
             due DATETIME,
             done DATETIME,
-            INDEX idx_done (done),
-            INDEX idx_due_started (due, started)
+            INDEX idx_userid_done (userid, done),
+            INDEX idx_userid_due_started (userid, due, started)
         )
         """
         

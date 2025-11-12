@@ -75,9 +75,19 @@ def cleanup_test_data(db_config: Dict[str, Any] = None, pattern: str = None) -> 
         # Clean up common test patterns
         test_patterns = [
             "Test task%",
+            "Task %",  # Catches "Task 1", "Task 2", etc.
             "%test%",
             "Christmas shopping",
-            "Convenience test"
+            "Convenience%",
+            "Incomplete task%",
+            "Completed task%",
+            "Overdue task%",
+            "Future task%",
+            "Morning task%",
+            "Afternoon task%",
+            "Tomorrow%",
+            "Structure test%",
+            "Delete test task%"
         ]
         for pattern in test_patterns:
             cursor.execute("DELETE FROM ToDoData WHERE item LIKE %s", (pattern,))

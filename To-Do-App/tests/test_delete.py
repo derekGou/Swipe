@@ -245,39 +245,39 @@ class TestTodoDeleteIntegration:
         """Integration test: Delete multiple tasks."""
         db_config = get_test_db_config()
         app = TodoApp(**db_config)
-        
+
         try:
             # Add multiple tasks
-            app.add("Task 1", "test")
-            app.add("Task 2", "test")
-            app.add("Task 3", "test")
-            
-            # Get task IDs
+            app.add("Delete test task 1", "delete_test")
+            app.add("Delete test task 2", "delete_test")
+            app.add("Delete test task 3", "delete_test")
+
+            # Get task IDs for current user only
             connection = pymysql.connect(**db_config, cursorclass=pymysql.cursors.DictCursor)
             cursor = connection.cursor()
-            cursor.execute("SELECT id FROM ToDoData WHERE type = %s ORDER BY id", ("test",))
+            cursor.execute("SELECT id FROM ToDoData WHERE type = %s AND userid = USER() ORDER BY id", ("delete_test",))
             tasks = cursor.fetchall()
             task_ids = [task['id'] for task in tasks]
             cursor.close()
             connection.close()
-            
+
             assert len(task_ids) == 3
-            
+
             # Delete first and third task
             app.delete(task_ids[0])
             app.delete(task_ids[2])
-            
-            # Verify only second task remains
+
+            # Verify only second task remains for current user
             connection = pymysql.connect(**db_config, cursorclass=pymysql.cursors.DictCursor)
             cursor = connection.cursor()
-            cursor.execute("SELECT id FROM ToDoData WHERE type = %s", ("test",))
+            cursor.execute("SELECT id FROM ToDoData WHERE type = %s AND userid = USER()", ("delete_test",))
             remaining_tasks = cursor.fetchall()
             cursor.close()
             connection.close()
-            
+
             assert len(remaining_tasks) == 1
             assert remaining_tasks[0]['id'] == task_ids[1]
-            
+
         finally:
             app.close()
     
