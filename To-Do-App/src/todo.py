@@ -234,8 +234,8 @@ class TodoApp:
             # Add task_id to values
             values.append(task_id)
             
-            # Execute update
-            query = f"UPDATE ToDoData SET {', '.join(update_fields)} WHERE id = %s"
+            # Execute update - ensure userid check for security
+            query = f"UPDATE ToDoData SET {', '.join(update_fields)} WHERE id = %s AND userid = USER()"
             cursor.execute(query, values)
             self.connection.commit()
             
