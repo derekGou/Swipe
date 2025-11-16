@@ -1,0 +1,46 @@
+<!-- this is for displaying pdf on user end-->
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>PDF Viewer - Starter</title>
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+        <div id="app">
+        <header>
+        <h1>PDF Viewer (PDF.js)</h1>
+        <div class="controls">
+        <input id="file-input" type="file" accept="application/pdf" />
+        <button id="prev-btn">Prev</button>
+        <button id="next-btn">Next</button>
+        <label>Zoom: <input id="zoom-range" type="range" min="0.2" max="3" step="0.05" value="1"/></label>
+        </div>
+        </header>
+
+        <main>
+        <div id="canvas-container">
+        <canvas id="pdf-canvas"></canvas>
+        </div>
+        </main>
+
+        <footer>
+        <small>WebSocket status: <span id="ws-status">disconnected</span></small>
+        </footer>
+        </div>
+
+        <!-- PDF.js from (ES Modules) -->
+         <script type="module">
+            import * as pdfjsLib from './pdfjs/pdf.mjs';
+
+            // IMPORTANT: tell PDF.js where the worker is
+            pdfjsLib.GlobalWorkerOptions.workerSrc = './pdfjs/pdf.worker.mjs';
+
+            // Expose pdfjsLib globally so viewer.js can access it
+            window.pdfjsLib = pdfjsLib;
+        </script>
+
+        <!-- Your viewer logic -->
+        <script src="viewer.js"></script>
+    </body>
+</html>
