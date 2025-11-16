@@ -187,6 +187,8 @@ def record_gesture(cap, gesture_num, holistic):
     """
     gesture_name = GESTURES[gesture_num]
 
+    time.sleep(0.5)
+
     print(f"\n{'='*50}")
     print(f"Recording: {gesture_name.upper()}")
     print(f"{'='*50}")
