@@ -1,4 +1,4 @@
-import cv2, mediapipe as mp, numpy as np, os, keyboard
+import cv2, time, mediapipe as mp, numpy as np, os, keyboard
 
 mp_holistic = mp.solutions.holistic
 DATA_PATH = 'data'
@@ -8,6 +8,8 @@ sequence_length = 30
 cap = cv2.VideoCapture(0)
 
 def record_gesture(num, holistic):
+    time.sleep(1)
+    print(f"Recording gesture {num}")
     sequence = []
     gesture_path = os.path.join(DATA_PATH, gestures[num])
     os.makedirs(gesture_path, exist_ok=True)
