@@ -25,6 +25,7 @@ Press 'q' or ESC to quit.
 import cv2
 import mediapipe as mp
 import numpy as np
+import os
 from tensorflow.keras.models import load_model
 from collections import deque
 import time
@@ -36,8 +37,10 @@ mp_holistic = mp.solutions.holistic
 mp_drawing = mp.solutions.drawing_utils
 mp_drawing_styles = mp.solutions.drawing_styles
 
-MODEL_PATH = "gesture_lstm_model.h5"
-LABEL_ENCODER_PATH = "label_encoder.npy"
+# Get the directory where this script is located
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+MODEL_PATH = os.path.join(SCRIPT_DIR, "gesture_lstm_model.h5")
+LABEL_ENCODER_PATH = os.path.join(SCRIPT_DIR, "label_encoder.npy")
 SEQUENCE_LENGTH = 30
 CONFIDENCE_THRESHOLD = 0.7  # Minimum confidence to display gesture
 

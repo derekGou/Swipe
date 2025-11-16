@@ -41,7 +41,10 @@ from datetime import datetime
 # ============================================
 # CONFIGURATION
 # ============================================
-DATA_PATH = "data"
+# Get the directory where this script is located
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_PATH = os.path.join(SCRIPT_DIR, "data")
+
 GESTURES = ['swipe_left', 'swipe_right', 'zoomin', 'zoomout',
             'point', 'pan', 'sixseven', 'none']
 
@@ -50,9 +53,9 @@ BATCH_SIZE = 16       # Samples per training batch
 EPOCHS = 100          # Maximum training epochs
 LEARNING_RATE = 0.001 # Initial learning rate
 
-MODEL_NAME = "gesture_lstm_model.h5"
-HISTORY_NAME = "training_history.json"
-LABEL_ENCODER_NAME = "label_encoder.npy"
+MODEL_NAME = os.path.join(SCRIPT_DIR, "gesture_lstm_model.h5")
+HISTORY_NAME = os.path.join(SCRIPT_DIR, "training_history.json")
+LABEL_ENCODER_NAME = os.path.join(SCRIPT_DIR, "label_encoder.npy")
 
 # ============================================
 # DATA LOADING & VALIDATION

@@ -27,7 +27,9 @@ mp_holistic = mp.solutions.holistic
 mp_drawing = mp.solutions.drawing_utils
 mp_drawing_styles = mp.solutions.drawing_styles
 
-DATA_PATH = 'data'
+# Get the directory where this script is located
+SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+DATA_PATH = os.path.join(SCRIPT_DIR, 'data')
 GESTURES = {
     1: 'swipe_left',    # Swipe hand from right to left
     2: 'swipe_right',   # Swipe hand from left to right
