@@ -19,6 +19,7 @@ import mediapipe as mp
 import numpy as np
 import os
 import time
+import uuid
 
 # ============================================
 # CONFIGURATION
@@ -197,10 +198,8 @@ def record_gesture(cap, gesture_num, holistic):
     gesture_path = os.path.join(DATA_PATH, gesture_name)
     os.makedirs(gesture_path, exist_ok=True)
 
-    # Get next sequence number
-    existing_files = [f for f in os.listdir(gesture_path) if f.endswith('.npy')]
-    seq_nums = [int(os.path.splitext(f)[0]) for f in existing_files if os.path.splitext(f)[0].isdigit()]
-    seq_num = max(seq_nums) + 1 if seq_nums else 0
+    # Generate unique ID for this sample (UUID ensures no conflicts when merging datasets)
+    unique_id = str(uuid.uuid4())
 
     # Countdown
     if not countdown(cap, holistic, seconds=3):
@@ -243,11 +242,12 @@ def record_gesture(cap, gesture_num, holistic):
         print(f"ERROR: Incomplete sequence (got {len(sequence)} frames)")
         return False
 
-    # Save sequence
-    file_path = os.path.join(gesture_path, f'{seq_num}.npy')
+    # Save sequence with unique ID
+    file_path = os.path.join(gesture_path, f'{unique_id}.npy')
     np.save(file_path, np.array(sequence))
 
-    print(f"✓ Saved: {gesture_name} sample #{seq_num}")
+    print(f"✓ Saved: {gesture_name}")
+    print(f"  ID: {unique_id}")
     print(f"  Location: {file_path}")
     print(f"  Shape: {np.array(sequence).shape}")
 
