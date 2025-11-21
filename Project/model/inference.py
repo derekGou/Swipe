@@ -39,7 +39,7 @@ mp_drawing_styles = mp.solutions.drawing_styles
 
 # Get the directory where this script is located
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-MODEL_PATH = os.path.join(SCRIPT_DIR, "gesture_lstm_model.h5")
+MODEL_PATH = os.path.join(SCRIPT_DIR, "gesture_lstm_model.keras")
 LABEL_ENCODER_PATH = os.path.join(SCRIPT_DIR, "label_encoder.npy")
 SEQUENCE_LENGTH = 30
 CONFIDENCE_THRESHOLD = 0.7  # Minimum confidence to display gesture
@@ -187,6 +187,8 @@ def smooth_predictions(prediction_history, window_size=5):
 # ============================================
 
 def main():
+    frame_skip_counter = 0
+
     """Run real-time gesture recognition."""
 
     print("\n" + "="*60)
@@ -261,8 +263,9 @@ def main():
             landmarks = extract_landmarks(results)
             sequence.append(landmarks)
 
+
             # Draw landmarks
-            draw_landmarks(frame, results)
+            # draw_landmarks(frame, results)
 
             # Make prediction if we have enough frames
             if len(sequence) == SEQUENCE_LENGTH:

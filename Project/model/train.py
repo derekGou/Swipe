@@ -53,7 +53,7 @@ BATCH_SIZE = 16       # Samples per training batch
 EPOCHS = 100          # Maximum training epochs
 LEARNING_RATE = 0.001 # Initial learning rate
 
-MODEL_NAME = os.path.join(SCRIPT_DIR, "gesture_lstm_model.h5")
+MODEL_NAME = os.path.join(SCRIPT_DIR, "gesture_lstm_model.keras")
 HISTORY_NAME = os.path.join(SCRIPT_DIR, "training_history.json")
 LABEL_ENCODER_NAME = os.path.join(SCRIPT_DIR, "label_encoder.npy")
 
@@ -469,6 +469,37 @@ def main():
     # Step 3: Encode labels
     y_encoded, label_encoder = encode_labels(y)
     num_classes = len(label_encoder.classes_)
+
+    # --------------------------------------------
+    # CLASS WEIGHT ADJUSTMENT
+    # Make the "none" class 10× heavier
+    # --------------------------------------------
+    from sklearn.utils.class_weight import compute_class_weight
+
+    # Convert one-hot to integers for class weight calc
+    y_int = np.argmax(y_encoded, axis=1)
+
+    # Compute balanced weights
+    class_weights = compute_class_weight(
+        class_weight='balanced',
+        classes=np.unique(y_int),
+        y=y_int
+    )
+
+    # Convert to dict
+    class_weights = {i: w for i, w in enumerate(class_weights)}
+
+    # Identify index of "none"
+    none_index = np.where(label_encoder.classes_ == "none")[0][0]
+
+    # Increase weight of "none" by 5×
+    class_weights[none_index] *= 5
+
+    print("\nAdjusted class weights:")
+    for i, w in class_weights.items():
+        print(f"  {label_encoder.classes_[i]:15} -> {w:.4f}")
+    print()
+
 
     # Step 4: Split data (80% train, 20% test)
     print("="*60)

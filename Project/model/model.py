@@ -60,7 +60,7 @@ def get_sample_count(gesture_name):
 def draw_stats_panel(frame, current_gesture=None):
     """Draw statistics panel showing sample counts."""
     h, w = frame.shape[:2]
-    panel_height = 220
+    panel_height = 275
     panel = np.zeros((panel_height, w, 3), dtype=np.uint8)
 
     # Title
@@ -88,7 +88,7 @@ def draw_stats_panel(frame, current_gesture=None):
     # Combine panel with frame
     return np.vstack([panel, frame])
 
-def countdown(cap, holistic, seconds=3):
+def countdown(cap, holistic, seconds=1):
     """Show countdown before recording starts."""
     for i in range(seconds, 0, -1):
         ret, frame = cap.read()
@@ -202,7 +202,7 @@ def record_gesture(cap, gesture_num, holistic):
     unique_id = str(uuid.uuid4())
 
     # Countdown
-    if not countdown(cap, holistic, seconds=3):
+    if not countdown(cap, holistic, seconds=1):
         print("Failed to start recording")
         return False
 

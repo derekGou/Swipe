@@ -1,0 +1,21 @@
+{
+  "timestamp": "2025-11-20T23:59:44.107291",
+  "gestures": [
+    "none",
+    "pan",
+    "point",
+    "sixseven",
+    "swipe_left",
+    "swipe_right",
+    "zoomin",
+    "zoomout"
+  ],
+  "num_classes": 8,
+  "sequence_length": 30,
+  "final_accuracy": 0.800000011920929,
+  "epochs_trained": 56,
+  "final_train_accuracy": 0.9125000238418579,
+  "final_val_accuracy": 0.800000011920929,
+  "final_train_loss": 0.24194999039173126,
+  "final_val_loss": 0.6219514608383179
+}
