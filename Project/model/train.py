@@ -6,13 +6,14 @@ This script trains an LSTM neural network to recognize gestures from temporal la
 KEY CONCEPTS:
 1. TEMPORAL LEARNING: LSTM processes sequences to learn motion patterns over time
 2. LSTM MEMORY: Each frame updates the model's "memory" of the gesture
-3. CLASSIFICATION: Model outputs probability distribution over 8 gesture classes
+3. CLASSIFICATION: Model outputs probability distribution over 6 gesture classes
 
 HOW IT WORKS:
-- Input: 30 frames × 300 landmarks = shape (30, 300) per sample
+- Input: 15 frames × 225 landmarks = shape (15, 225) per sample
 - LSTM Layer 1: Learns basic motion patterns (direction, speed)
 - LSTM Layer 2: Learns complex gesture signatures
-- Output: 8 probabilities (one per gesture class)
+- Output: 6 probabilities (one per gesture class)
+  Gestures: swipe_left, swipe_right, zoom, pan, sixseven, none
 
 USAGE:
     python train.py
@@ -45,10 +46,12 @@ from datetime import datetime
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(SCRIPT_DIR, "data")
 
-GESTURES = ['swipe_left', 'swipe_right', 'zoomin', 'zoomout',
+GESTURES = ['swipe_left', 'swipe_right', 'zoom',
+            # 'zoomout',  # REMOVED - combined with zoom
+            # 'point',    # REMOVED - commented out
             'pan', 'sixseven', 'none']
 
-SEQUENCE_LENGTH = 30  # Frames per gesture
+SEQUENCE_LENGTH = 15  # Frames per gesture
 BATCH_SIZE = 16       # Samples per training batch
 EPOCHS = 100          # Maximum training epochs
 LEARNING_RATE = 0.001 # Initial learning rate
@@ -66,7 +69,7 @@ def load_data():
     Load gesture sequences from disk and validate.
 
     Returns:
-        X: numpy array of shape (num_samples, 30, 300)
+        X: numpy array of shape (num_samples, 15, 225)
         y: list of gesture labels
         label_counts: dictionary of samples per gesture
     """
@@ -97,7 +100,7 @@ def load_data():
                         print(f"✗ SKIP: {gesture}/{file} - Wrong length {seq.shape[0]}")
                         continue
 
-                    if seq.shape[1] != 300:
+                    if seq.shape[1] != 225:
                         print(f"✗ SKIP: {gesture}/{file} - Wrong features {seq.shape[1]}")
                         continue
 

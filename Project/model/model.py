@@ -4,13 +4,13 @@ GESTURE DATA COLLECTION SCRIPT
 This script captures hand and body landmarks using MediaPipe to train a gesture recognition model.
 
 KEY CONCEPTS:
-1. SEQUENCE CAPTURE: Records 30 consecutive frames per gesture (motion over time)
-2. LANDMARKS: Captures 75 points total (21 per hand + 33 pose) with x,y,z,visibility
+1. SEQUENCE CAPTURE: Records 15 consecutive frames per gesture (motion over time)
+2. LANDMARKS: Captures 75 points total (21 per hand + 33 pose) with x,y,visibility
 3. TEMPORAL DATA: The sequence of frames encodes MOVEMENT, not just static poses
 
 USAGE:
 - Press keys 1-8 to record different gestures
-- Perform the gesture during the 3-second countdown
+- Perform the gesture during the countdown
 - Aim for 30-50 samples per gesture for good accuracy
 """
 
@@ -34,15 +34,15 @@ DATA_PATH = os.path.join(SCRIPT_DIR, 'data')
 GESTURES = {
     1: 'swipe_left',    # Swipe hand from right to left
     2: 'swipe_right',   # Swipe hand from left to right
-    3: 'zoomin',        # Pinch fingers then pull hands apart
-    4: 'zoomout',       # Hands apart then bring together
-    5: 'point',         # Point with index finger
+    3: 'zoom',          # Pinch/zoom gesture (hands together or apart)
+    # 4: 'zoomout',     # REMOVED - combined with zoom
+    # 5: 'point',       # REMOVED - Point with index finger
     6: 'pan',           # Open palm and move
     7: 'sixseven',      # Custom gesture
     8: 'none'           # No gesture (standing still)
 }
 
-SEQUENCE_LENGTH = 30  # Number of frames per gesture (1 second at 30fps)
+SEQUENCE_LENGTH = 15  # Number of frames per gesture (~0.5 seconds at 30fps)
 FPS = 30  # Target frames per second
 
 # ============================================
@@ -150,11 +150,11 @@ def extract_landmarks(results):
     """
     Extract landmark coordinates from MediaPipe results.
 
-    Returns a 300-dimensional vector:
-    - Left hand: 21 landmarks × 4 values (x,y,z,visibility) = 84
-    - Right hand: 21 landmarks × 4 values = 84
-    - Pose: 33 landmarks × 4 values = 132
-    Total: 300 values per frame
+    Returns a 225-dimensional vector:
+    - Left hand: 21 landmarks × 3 values (x,y,visibility) = 63
+    - Right hand: 21 landmarks × 3 values = 63
+    - Pose: 33 landmarks × 3 values = 99
+    Total: 225 values per frame (z coordinate removed)
     """
     lh = []
     rh = []
@@ -267,9 +267,7 @@ def main():
     print("\nGESTURE GUIDE:")
     print("  1: SWIPE LEFT   - Swipe hand from right to left")
     print("  2: SWIPE RIGHT  - Swipe hand from left to right")
-    print("  3: ZOOM IN      - Pinch then pull hands apart")
-    print("  4: ZOOM OUT     - Hands apart then bring together")
-    print("  5: POINT        - Point with index finger")
+    print("  3: ZOOM         - Pinch/zoom gesture (hands together or apart)")
     print("  6: PAN          - Open palm and move around")
     print("  7: SIXSEVEN     - Custom gesture")
     print("  8: NONE         - No gesture (stand still)")
