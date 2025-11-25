@@ -187,7 +187,7 @@ def smooth_predictions(prediction_history, window_size=5):
 # ============================================
 
 def main():
-    frame_skip_counter = 0
+    PROCESS_EVERY = 20  # run holistic every 3 frames
 
     """Run real-time gesture recognition."""
 
@@ -246,7 +246,7 @@ def main():
     ) as holistic:
 
         print("✓ Camera ready! Perform gestures now...\n")
-
+        last_results = None
         while True:
             ret, frame = cap.read()
             if not ret:
@@ -255,9 +255,14 @@ def main():
 
             frame_count += 1
 
-            # Process with MediaPipe
-            frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            results = holistic.process(frame_rgb)
+            # Only run MediaPipe every PROCESS_EVERY frames
+            if frame_count % PROCESS_EVERY == 0 or frame_count <= PROCESS_EVERY:
+                frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+                results = holistic.process(frame_rgb)
+                last_results = results  # store
+            else:
+                results = last_results  # reuse previous detection
+
 
             # Extract landmarks and add to sequence
             landmarks = extract_landmarks(results)

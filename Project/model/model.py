@@ -162,18 +162,18 @@ def extract_landmarks(results):
 
     # Left hand landmarks
     if results.left_hand_landmarks:
-        lh = [[lm.x, lm.y, lm.z, lm.visibility] for lm in results.left_hand_landmarks.landmark]
-    lh += [[0.0, 0.0, 0.0, 0.0]] * (21 - len(lh))  # Pad if hand not detected
+        lh = [[lm.x, lm.y, lm.visibility] for lm in results.left_hand_landmarks.landmark]
+    lh += [[0.0, 0.0, 0.0]] * (21 - len(lh))  # Pad if hand not detected
 
     # Right hand landmarks
     if results.right_hand_landmarks:
-        rh = [[lm.x, lm.y, lm.z, lm.visibility] for lm in results.right_hand_landmarks.landmark]
-    rh += [[0.0, 0.0, 0.0, 0.0]] * (21 - len(rh))
+        rh = [[lm.x, lm.y, lm.visibility] for lm in results.right_hand_landmarks.landmark]
+    rh += [[0.0, 0.0, 0.0]] * (21 - len(rh))
 
     # Pose landmarks
     if results.pose_landmarks:
-        pose = [[lm.x, lm.y, lm.z, lm.visibility] for lm in results.pose_landmarks.landmark]
-    pose += [[0.0, 0.0, 0.0, 0.0]] * (33 - len(pose))
+        pose = [[lm.x, lm.y, lm.visibility] for lm in results.pose_landmarks.landmark]
+    pose += [[0.0, 0.0, 0.0]] * (33 - len(pose))
 
     # Flatten into single vector
     landmarks = np.array(lh + rh + pose).flatten()

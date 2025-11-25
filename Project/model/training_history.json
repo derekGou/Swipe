@@ -1,21 +1,20 @@
 {
-  "timestamp": "2025-11-20T23:59:44.107291",
+  "timestamp": "2025-11-25T12:44:01.289882",
   "gestures": [
     "none",
     "pan",
-    "point",
     "sixseven",
     "swipe_left",
     "swipe_right",
     "zoomin",
     "zoomout"
   ],
-  "num_classes": 8,
+  "num_classes": 7,
   "sequence_length": 30,
-  "final_accuracy": 0.800000011920929,
-  "epochs_trained": 56,
-  "final_train_accuracy": 0.9125000238418579,
-  "final_val_accuracy": 0.800000011920929,
-  "final_train_loss": 0.24194999039173126,
-  "final_val_loss": 0.6219514608383179
+  "final_accuracy": 0.8857142925262451,
+  "epochs_trained": 62,
+  "final_train_accuracy": 0.9642857313156128,
+  "final_val_accuracy": 0.8571428656578064,
+  "final_train_loss": 0.077828049659729,
+  "final_val_loss": 0.36968719959259033
 }

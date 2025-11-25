@@ -46,7 +46,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_PATH = os.path.join(SCRIPT_DIR, "data")
 
 GESTURES = ['swipe_left', 'swipe_right', 'zoomin', 'zoomout',
-            'point', 'pan', 'sixseven', 'none']
+            'pan', 'sixseven', 'none']
 
 SEQUENCE_LENGTH = 30  # Frames per gesture
 BATCH_SIZE = 16       # Samples per training batch
@@ -199,67 +199,64 @@ def encode_labels(y):
 # MODEL ARCHITECTURE
 # ============================================
 
+from tensorflow.keras.models import Sequential
+from tensorflow.keras.layers import GRU, Dense, Dropout, BatchNormalization, Masking, Bidirectional
+from tensorflow.keras.optimizers import Adam
+
 def build_model(sequence_length, num_features, num_classes):
     """
-    Build LSTM model for gesture recognition.
-
-    Architecture:
-    1. LSTM Layer 1 (128 units):
-       - Processes each frame sequentially
-       - Learns basic motion patterns (direction, speed)
-       - return_sequences=True: outputs for each timestep
-
-    2. Dropout (30%):
-       - Randomly drops connections during training
-       - Prevents overfitting (memorizing training data)
-
-    3. LSTM Layer 2 (64 units):
-       - Processes output of first LSTM
-       - Learns complex gesture signatures
-       - return_sequences=False: single output vector
-
-    4. Dense layers:
-       - Combine learned features
-       - Final layer: 8 outputs (one per gesture)
-       - Softmax: converts to probabilities (sum = 1.0)
+    Optimized GRU architecture for gesture recognition.
+    Uses bidirectional GRUs, masking, batchnorm, and dropout.
     """
 
     model = Sequential([
-        # First LSTM layer - learns basic motion patterns
-        LSTM(128,
-             return_sequences=True,
-             activation='tanh',
-             recurrent_activation='sigmoid',
-             input_shape=(sequence_length, num_features),
-             name='lstm_motion_detector'),
+
+        # Mask padding or missing frames
+        Masking(mask_value=0.0, input_shape=(sequence_length, num_features), name="masking"),
+
+        # First bidirectional GRU layer — learns motion direction + speed
+        Bidirectional(GRU(
+            128,
+            return_sequences=True,
+            activation='tanh',
+            recurrent_activation='sigmoid'
+        ), name="bigru_1"),
 
         BatchNormalization(name='batch_norm_1'),
         Dropout(0.3, name='dropout_1'),
 
-        # Second LSTM layer - learns gesture signatures
-        LSTM(64,
-             activation='tanh',
-             recurrent_activation='sigmoid',
-             name='lstm_gesture_recognizer'),
+        # Second bidirectional GRU layer — learns gesture signatures
+        Bidirectional(GRU(
+            64,
+            return_sequences=False,
+            activation='tanh',
+            recurrent_activation='sigmoid'
+        ), name="bigru_2"),
 
         BatchNormalization(name='batch_norm_2'),
         Dropout(0.3, name='dropout_2'),
 
-        # Dense layers - classification
-        Dense(64, activation='relu', name='dense_features'),
-        Dropout(0.2, name='dropout_3'),
+        # Dense classifier head
+        Dense(128, activation='relu', name='dense_1'),
+        Dropout(0.25, name='dropout_3'),
+
+        Dense(64, activation='relu', name='dense_2'),
+        Dropout(0.15, name='dropout_4'),
+
         Dense(num_classes, activation='softmax', name='output')
     ])
 
-    # Compile with optimizer and loss function
-    optimizer = Adam(learning_rate=LEARNING_RATE)
+    # Optimizer with recommended learning rate
+    optimizer = Adam(learning_rate=0.0008)
+
     model.compile(
         optimizer=optimizer,
-        loss='categorical_crossentropy',  # Standard for multi-class classification
+        loss='categorical_crossentropy',
         metrics=['accuracy']
     )
 
     return model
+
 
 # ============================================
 # TRAINING
