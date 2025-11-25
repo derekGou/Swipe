@@ -176,7 +176,7 @@ def extract_landmarks(results):
         for i in range(len(pose_res)):
             if 11 <= i and i <= 14:
                 lm = pose_res[i]
-                pose.append() = [lm.x, lm.y]
+                pose.append([lm.x, lm.y])
     pose += [[0.0, 0.0, 0.0]] * (4 - len(pose))
 
     # Flatten into single vector
