@@ -3,11 +3,11 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import dynamic from "next/dynamic";
-import type { PDFViewerHandle } from "../components/PDFViewer";
+import type { PDFViewerHandle } from "../components/PDFViewertemp";
 
 // Dynamic import to avoid SSR issues
 const PDFViewer = dynamic<{ file: File; scrollable?: boolean; ref?: React.Ref<PDFViewerHandle> }>(
-  () => import("../components/PDFViewer"),
+  () => import("../components/PDFViewertemp"),
   { ssr: false }
 );
 
@@ -47,7 +47,10 @@ export default function WelcomeSlidesPage() {
     setIndex(newIndex);
   }, [clampIndex, index, pdfFile]);
 
-  const prev = useCallback(() => setIndex(clampIndex(index - 1)), [clampIndex]);
+  
+  const prev = useCallback(() => {
+    setIndex((currentIndex) => clampIndex(currentIndex - 1));
+  }, [clampIndex]);
 
   // Keyboard navigation
   useEffect(() => {
@@ -196,7 +199,7 @@ export default function WelcomeSlidesPage() {
                   <h2 className="text-3xl sm:text-5xl font-semibold mb-6 text-center">{s.title}</h2>
                   <p className="text-lg sm:text-xl text-secondary-foreground/70 leading-relaxed text-center">{s.body}</p>
 
-                  {s.id === 1 && (
+                  {/* {s.id === 1 && (
                     <div className="mt-8 flex flex-col sm:flex-row gap-8 justify-center items-start">
                       <div className="flex items-center gap-2 flex-1">
                         <div className="relative flex-1">
@@ -214,7 +217,70 @@ export default function WelcomeSlidesPage() {
                         </div>
                       )}
                     </div>
+                  )} */}
+
+                  {/* new verm, good but pdf isn't displayed center*/}
+                  {s.id === 1 && (
+                    <div className="mt-8 flex flex-col items-center justify-center gap-4 w-full max-w-2xl mx-auto">
+                      {!pdfFile ? (
+                        <label
+                          htmlFor="pdf-upload"
+                          className="flex flex-col items-center justify-center w-full h-72 border-4 border-dashed border-gray-400 rounded-lg cursor-pointer hover:border-blue-500 transition-colors"
+                        >
+                          <svg
+                            xmlns="http://www.w3.org/2000/svg"
+                            className="h-12 w-12 text-gray-400 mb-4"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 12v8M8 16l4-4 4 4"
+                            />
+                          </svg>
+                          <span className="text-gray-500 text-lg">Click to upload a PDF</span>
+                          <input
+                            id="pdf-upload"
+                            type="file"
+                            accept="application/pdf"
+                            className="hidden"
+                            onChange={(e) => setPdfFile(e.target.files?.[0] ?? null)}
+                          />
+                        </label>
+                      ) : (
+                        <>
+                          <div className="relative w-full max-w-2xl h-[400px] border rounded-lg overflow-hidden flex justify-center items-center">
+                            <PDFViewer ref={pdfViewerRef} file={pdfFile} scrollable={false} />
+                            <button
+                              onClick={deletePdf}
+                              className="absolute top-2 right-2 bg-red-500 text-white px-2 py-1 rounded hover:bg-red-600 transition"
+                            >
+                              Remove PDF
+                            </button>
+                          </div>
+
+                          <div className="flex gap-4 mt-4">
+                            <button
+                              onClick={() => pdfViewerRef.current?.prev()}
+                              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+                            >
+                              Previous Page
+                            </button>
+                            <button
+                              onClick={() => pdfViewerRef.current?.next()}
+                              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+                            >
+                              Next Page
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   )}
+
 
                   {s.id === 2 && (
                     <div className="mt-10 flex flex-col items-center gap-6">
@@ -252,8 +318,32 @@ export default function WelcomeSlidesPage() {
           </div>
 
           {/* Arrows */}
-          <button aria-label="Previous step" onClick={prev} className="absolute top-1/2 left-3 -translate-y-1/2 hidden sm:flex items-center justify-center rounded-full w-10 h-10 bg-tertiary/50 border border-tertiary/60 hover:bg-tertiary"><ChevronLeft className="w-5 h-5 text-secondary-foreground" /></button>
-          <button aria-label="Next step" onClick={next} disabled={index === 1 && !pdfFile} className={`absolute top-1/2 right-3 -translate-y-1/2 hidden sm:flex items-center justify-center rounded-full w-10 h-10 border ${index === 1 && !pdfFile ? "bg-gray-200 cursor-not-allowed opacity-50" : "bg-tertiary/50 border-tertiary/60 hover:bg-tertiary"}`}><ChevronRight className="w-5 h-5 text-secondary-foreground" /></button>
+          {/* Previous Button */}
+            <button
+              aria-label="Previous step"
+              onClick={prev}
+              className="group absolute top-1/2 left-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
+                        rounded-full w-10 h-10 border bg-tertiary/50 border-tertiary/60 
+                        hover:bg-blue-500 cursor-pointer transition-colors"
+            >
+              <ChevronLeft className="w-5 h-5 text-secondary-foreground group-hover:text-white transition-colors" />
+            </button>
+
+          {/* Next Button */}
+            <button
+              aria-label="Next step"
+              onClick={next}
+              disabled={index === 1 && !pdfFile} // disable if no PDF on slide 1
+              className={`group absolute top-1/2 right-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
+                        rounded-full w-10 h-10 border transition-colors
+                        ${
+                          index === 1 && !pdfFile
+                            ? "bg-gray-200 cursor-not-allowed opacity-50 border-gray-300"
+                            : "bg-tertiary/50 border-tertiary/60 hover:bg-blue-500 hover:text-white cursor-pointer"
+                        }`}
+            >
+              <ChevronRight className="w-5 h-5 text-secondary-foreground group-hover:text-white transition-colors" />
+            </button>
 
           {/* Dots */}
           <div className="absolute bottom-6 left-0 w-full flex flex-col sm:flex-row items-center justify-center gap-4 px-6">
