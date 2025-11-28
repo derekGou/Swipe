@@ -8,6 +8,7 @@ import mediapipe as mp
 import numpy as np
 import os
 import time
+import uuid
 from config import (
     GESTURES, SEQUENCE_LENGTH, NUM_SEQUENCES, DATA_PATH,
     MIN_DETECTION_CONFIDENCE, MIN_TRACKING_CONFIDENCE
@@ -158,10 +159,17 @@ def create_directories(gestures):
         os.makedirs(os.path.join(DATA_PATH, gesture), exist_ok=True)
 
 
-def collect_gesture_data(gesture_name, sequence_num, cap, holistic):
+def collect_gesture_data(gesture_name, sequence_id, sequence_display_num, cap, holistic):
     """
     Collect one sequence of gesture data
-    (Same as original but with sequence number parameter)
+    Uses UUID for unique sequence identification to allow data merging
+
+    Args:
+        gesture_name: Name of the gesture
+        sequence_id: Unique identifier (UUID string) for this sequence
+        sequence_display_num: Number to display to user (for progress tracking)
+        cap: Video capture object
+        holistic: MediaPipe holistic model
     """
 
     countdown_duration = 3
@@ -182,7 +190,7 @@ def collect_gesture_data(gesture_name, sequence_num, cap, holistic):
                    (20, 40), cv2.FONT_HERSHEY_SIMPLEX,
                    1.2, (255, 255, 0), 3)
 
-        cv2.putText(frame, f"Sequence: {sequence_num + 1}",
+        cv2.putText(frame, f"Sequence: {sequence_display_num}",
                    (20, 80), cv2.FONT_HERSHEY_SIMPLEX,
                    0.9, (255, 255, 255), 2)
 
@@ -241,9 +249,9 @@ def collect_gesture_data(gesture_name, sequence_num, cap, holistic):
         if cv2.waitKey(30) & 0xFF == ord('q'):
             return False
 
-    # Save sequence data
+    # Save sequence data using UUID
     for frame_num, keypoints in enumerate(sequence_data):
-        npy_path = os.path.join(DATA_PATH, gesture_name, str(sequence_num), f'{frame_num}.npy')
+        npy_path = os.path.join(DATA_PATH, gesture_name, sequence_id, f'{frame_num}.npy')
         np.save(npy_path, keypoints)
 
     return True
@@ -407,19 +415,21 @@ def main():
                     print("\n✓ Collection stopped")
                     return
 
-            # Create directories for sequences
+            # Collect sequences with UUID-based unique identifiers
             start_idx = plan['start_index']
 
-            for seq_num in range(start_idx, start_idx + plan['count']):
-                os.makedirs(os.path.join(DATA_PATH, gesture, str(seq_num)), exist_ok=True)
-
-            # Collect sequences
             for seq_offset in range(plan['count']):
-                seq_num = start_idx + seq_offset
+                display_num = start_idx + seq_offset + 1
 
-                print(f"  Recording sequence {seq_num + 1}...", end=' ')
+                # Generate unique UUID for this sequence
+                sequence_id = str(uuid.uuid4())
 
-                success = collect_gesture_data(gesture, seq_num, cap, holistic)
+                # Create directory for this sequence
+                os.makedirs(os.path.join(DATA_PATH, gesture, sequence_id), exist_ok=True)
+
+                print(f"  Recording sequence {display_num}...", end=' ')
+
+                success = collect_gesture_data(gesture, sequence_id, display_num, cap, holistic)
 
                 if not success:
                     print("Failed")
