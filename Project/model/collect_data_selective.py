@@ -173,14 +173,25 @@ def collect_gesture_data(gesture_name, sequence_id, sequence_display_num, cap, h
     """
 
     countdown_duration = 3
+    start_time = time.time()
 
-    for countdown in range(countdown_duration, 0, -1):
+    # Continuous countdown with smooth video
+    while True:
         ret, frame = cap.read()
         if not ret:
             return False
 
         frame = cv2.flip(frame, 1)
         h, w, _ = frame.shape
+
+        # Calculate remaining time
+        elapsed = time.time() - start_time
+        remaining = countdown_duration - elapsed
+
+        if remaining <= 0:
+            break
+
+        countdown = int(remaining) + 1
 
         overlay = frame.copy()
         cv2.rectangle(overlay, (0, 0), (w, 150), (0, 0, 0), -1)
@@ -199,7 +210,7 @@ def collect_gesture_data(gesture_name, sequence_id, sequence_display_num, cap, h
                    1.0, (0, 255, 255), 2)
 
         cv2.imshow('Data Collection', frame)
-        cv2.waitKey(1000)
+        cv2.waitKey(10)  # Small delay for smooth video (~100 FPS)
 
     sequence_data = []
 
