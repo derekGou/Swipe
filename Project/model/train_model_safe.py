@@ -376,21 +376,30 @@ def main():
         class_weights[none_index] *= none_boost
         print(f"\n💡 'none' weight: {original_weight:.2f} (balanced) × {none_boost} (boost) = {class_weights[none_index]:.2f}")
 
+    # Reduce "sixseven" weight to make it less dominant
+    sixseven_index = GESTURES.index('sixseven') if 'sixseven' in GESTURES else None
+    if sixseven_index is not None and sixseven_index in class_weights:
+        original_weight = class_weights[sixseven_index]
+        class_weights[sixseven_index] = 0.67  # Reduce to 0.67
+        print(f"💡 'sixseven' weight: {original_weight:.2f} (balanced) → 0.67 (reduced)")
+
     # Fill in any missing classes with 1.0
     for i in range(NUM_CLASSES):
         if i not in class_weights:
             class_weights[i] = 1.0
 
     print("\n" + "-" * 70)
-    print("CLASS WEIGHTS (auto-balanced + 'none' boost)")
+    print("CLASS WEIGHTS (auto-balanced + adjustments)")
     print("-" * 70)
     for i, gesture in enumerate(GESTURES):
         weight = class_weights.get(i, 1.0)
         if gesture == 'none' and none_index is not None and none_index in class_weights:
             print(f"  {gesture:15s}: {weight:.2f} ⬆️ (balanced + {none_boost}x boost)")
+        elif gesture == 'sixseven' and sixseven_index is not None and sixseven_index in class_weights:
+            print(f"  {gesture:15s}: {weight:.2f} ⬇️ (reduced to prevent dominance)")
         else:
             print(f"  {gesture:15s}: {weight:.2f} (balanced)")
-    print("\nℹ️  Weights adjust for data imbalance + extra 'none' boost to reduce false positives")
+    print("\nℹ️  Weights: 'none' boosted to reduce false positives, 'sixseven' reduced to 0.67")
 
     # Train model
     print("\n" + "=" * 70)
