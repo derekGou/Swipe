@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import confusion_matrix, classification_report
+from sklearn.utils.class_weight import compute_class_weight
 import tensorflow as tf
 from tensorflow.keras.models import Sequential, load_model
 from tensorflow.keras.layers import LSTM, Dense, Dropout
@@ -195,8 +196,10 @@ def evaluate_model(model, X_test, y_test):
     print("CLASSIFICATION REPORT")
     print("-" * 70)
     print(classification_report(y_test_classes, y_pred_classes,
+                                labels=list(range(NUM_CLASSES)),
                                 target_names=GESTURES,
-                                digits=4))
+                                digits=4,
+                                zero_division=0))
 
     print("-" * 70)
     print("PER-CLASS ACCURACY")
@@ -350,6 +353,45 @@ def main():
     print("  ✓ Early stopping enabled (patience=20)")
     print("  ✓ Model checkpointing enabled")
 
+    # Compute balanced class weights to handle data imbalance
+    y_train_classes = np.argmax(y_train, axis=1)
+    unique_classes = np.unique(y_train_classes)
+
+    # Calculate balanced weights based on sample counts
+    class_weights_array = compute_class_weight(
+        class_weight='balanced',
+        classes=unique_classes,
+        y=y_train_classes
+    )
+
+    # Convert to dictionary
+    class_weights = {int(cls): weight for cls, weight in zip(unique_classes, class_weights_array)}
+
+    # Apply additional boost to "none" to reduce false positives
+    none_index = GESTURES.index('none') if 'none' in GESTURES else None
+    none_boost = 1.5  # Extra 50% boost on top of balanced weight
+
+    if none_index is not None and none_index in class_weights:
+        original_weight = class_weights[none_index]
+        class_weights[none_index] *= none_boost
+        print(f"\n💡 'none' weight: {original_weight:.2f} (balanced) × {none_boost} (boost) = {class_weights[none_index]:.2f}")
+
+    # Fill in any missing classes with 1.0
+    for i in range(NUM_CLASSES):
+        if i not in class_weights:
+            class_weights[i] = 1.0
+
+    print("\n" + "-" * 70)
+    print("CLASS WEIGHTS (auto-balanced + 'none' boost)")
+    print("-" * 70)
+    for i, gesture in enumerate(GESTURES):
+        weight = class_weights.get(i, 1.0)
+        if gesture == 'none' and none_index is not None and none_index in class_weights:
+            print(f"  {gesture:15s}: {weight:.2f} ⬆️ (balanced + {none_boost}x boost)")
+        else:
+            print(f"  {gesture:15s}: {weight:.2f} (balanced)")
+    print("\nℹ️  Weights adjust for data imbalance + extra 'none' boost to reduce false positives")
+
     # Train model
     print("\n" + "=" * 70)
     print("TRAINING")
@@ -370,6 +412,7 @@ def main():
         epochs=EPOCHS,
         batch_size=BATCH_SIZE,
         callbacks=[tb_callback, early_stop, checkpoint],
+        class_weight=class_weights,  # Apply class weights
         verbose=1
     )
 
