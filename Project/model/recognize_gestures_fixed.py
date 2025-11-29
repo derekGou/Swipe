@@ -23,30 +23,45 @@ mp_holistic = mp.solutions.holistic
 
 def calculate_motion(sequence):
     """
-    Calculate the amount of motion in a sequence
+    Calculate directional motion in a sequence
 
     Args:
         sequence: List of keypoint arrays
 
     Returns:
-        float: Motion magnitude (0 = no motion, higher = more motion)
+        dict: Motion info with total, horizontal, vertical components
     """
     if len(sequence) < 2:
-        return 0.0
+        return {
+            'total': 0.0,
+            'horizontal': 0.0,
+            'vertical': 0.0,
+            'hand_motion': 0.0
+        }
 
     sequence_array = np.array(sequence)
 
     # Calculate frame-to-frame differences
     diffs = np.diff(sequence_array, axis=0)
 
-    # Calculate total motion (sum of absolute differences)
-    total_motion = np.sum(np.abs(diffs))
+    # Hand keypoints are the last 126 values (21 points * 3 coords * 2 hands)
+    hand_diffs = diffs[:, -126:]
 
-    # Calculate hand-specific motion (last 126 values = both hands)
-    # This ignores small body/shoulder movements
-    hand_motion = np.sum(np.abs(diffs[:, -126:]))  # Last 126 = 21*3*2 hands
+    # Reshape to separate x, y, z coordinates
+    # Shape: (frames, 42 points, 3 coords)
+    hand_diffs_reshaped = hand_diffs.reshape(-1, 42, 3)
 
-    return hand_motion
+    # Calculate directional motion
+    horizontal_motion = np.sum(np.abs(hand_diffs_reshaped[:, :, 0]))  # X movement
+    vertical_motion = np.sum(np.abs(hand_diffs_reshaped[:, :, 1]))    # Y movement
+    total_hand_motion = np.sum(np.abs(hand_diffs))
+
+    return {
+        'total': total_hand_motion,
+        'horizontal': horizontal_motion,
+        'vertical': vertical_motion,
+        'hand_motion': total_hand_motion
+    }
 
 
 class GestureRecognizer:
@@ -90,7 +105,7 @@ class GestureRecognizer:
             keypoints: Extracted keypoints from current frame
 
         Returns:
-            tuple: (gesture_name, confidence, is_new_detection, motion_level)
+            tuple: (gesture_name, confidence, is_new_detection, motion_info)
         """
         # Add keypoints to sequence
         self.sequence.append(keypoints)
@@ -101,14 +116,14 @@ class GestureRecognizer:
 
         # Need full sequence to make prediction
         if len(self.sequence) < SEQUENCE_LENGTH:
-            return None, 0.0, False, 0.0
+            return None, 0.0, False, {'total': 0.0}
 
         # Calculate motion in sequence
-        motion = calculate_motion(self.sequence)
+        motion_info = calculate_motion(self.sequence)
 
         # If there's not enough motion, force "none" prediction
-        if motion < self.motion_threshold:
-            return 'none', 0.0, False, motion
+        if motion_info['total'] < self.motion_threshold:
+            return 'none', 0.0, False, motion_info
 
         # Make prediction only if there's motion
         input_data = np.expand_dims(list(self.sequence), axis=0)
@@ -116,13 +131,21 @@ class GestureRecognizer:
 
         predicted_class = np.argmax(prediction)
         confidence = prediction[predicted_class]
+        predicted_gesture = self.gestures[predicted_class]
+
+        # Gesture-specific motion validation
+        motion_valid = self._validate_gesture_motion(predicted_gesture, motion_info)
+
+        # If motion doesn't match the gesture, force "none"
+        if not motion_valid:
+            return 'none', 0.0, False, motion_info
 
         # Add to predictions history
         self.predictions.append(predicted_class)
 
         # Not enough predictions yet
         if len(self.predictions) < self.smoothing_window:
-            return None, 0.0, False, motion
+            return None, 0.0, False, motion_info
 
         # Get most common prediction (smoothing)
         most_common = max(set(self.predictions), key=list(self.predictions).count)
@@ -140,7 +163,43 @@ class GestureRecognizer:
                 self.gesture_counts[gesture_name] += 1
                 self.total_detections += 1
 
-        return gesture_name, confidence, is_new_detection, motion
+        return gesture_name, confidence, is_new_detection, motion_info
+
+    def _validate_gesture_motion(self, gesture, motion_info):
+        """
+        Check if the detected motion matches the predicted gesture
+
+        Args:
+            gesture: Predicted gesture name
+            motion_info: Dict with horizontal, vertical, total motion
+
+        Returns:
+            bool: True if motion matches gesture type
+        """
+        h_motion = motion_info['horizontal']
+        v_motion = motion_info['vertical']
+
+        # Thresholds for directional motion
+        MIN_DIRECTIONAL = 0.3  # Minimum motion in expected direction
+
+        # Swipe gestures need horizontal motion
+        if gesture in ['swipe_left', 'swipe_right']:
+            return h_motion > MIN_DIRECTIONAL
+
+        # Sixseven (up/down) needs vertical motion
+        elif gesture == 'sixseven':
+            return v_motion > MIN_DIRECTIONAL
+
+        # Zoom and pan need general motion
+        elif gesture in ['zoom', 'pan']:
+            return (h_motion + v_motion) > MIN_DIRECTIONAL
+
+        # None should have minimal motion (already checked earlier)
+        elif gesture == 'none':
+            return True
+
+        # Default: allow if there's any motion
+        return True
 
     def reset(self):
         """Reset the recognizer state"""
@@ -150,7 +209,7 @@ class GestureRecognizer:
         self.cooldown_counter = 0
 
 
-def draw_ui(image, gesture_name, confidence, is_new, recognizer, fps, motion):
+def draw_ui(image, gesture_name, confidence, is_new, recognizer, fps, motion_info):
     """
     Draw UI elements on the image
 
@@ -161,9 +220,12 @@ def draw_ui(image, gesture_name, confidence, is_new, recognizer, fps, motion):
         is_new: Whether this is a new detection
         recognizer: GestureRecognizer instance
         fps: Current FPS
-        motion: Motion level
+        motion_info: Dict with motion information
     """
     h, w, _ = image.shape
+
+    # Extract motion value (backward compatibility)
+    motion = motion_info.get('total', 0.0) if isinstance(motion_info, dict) else motion_info
 
     # Top panel - Current gesture
     if gesture_name and confidence > recognizer.threshold and motion >= recognizer.motion_threshold:
@@ -188,10 +250,13 @@ def draw_ui(image, gesture_name, confidence, is_new, recognizer, fps, motion):
                    (340, 90), cv2.FONT_HERSHEY_SIMPLEX,
                    0.7, (255, 255, 255), 2)
 
-        # Motion indicator
-        cv2.putText(image, f"Motion: {motion:.2f}",
+        # Motion indicator with direction
+        h_motion = motion_info.get('horizontal', 0) if isinstance(motion_info, dict) else 0
+        v_motion = motion_info.get('vertical', 0) if isinstance(motion_info, dict) else 0
+        motion_text = f"Motion: {motion:.2f} (H:{h_motion:.1f} V:{v_motion:.1f})"
+        cv2.putText(image, motion_text,
                    (20, 120), cv2.FONT_HERSHEY_SIMPLEX,
-                   0.7, (0, 255, 0) if motion >= recognizer.motion_threshold else (0, 0, 255), 2)
+                   0.6, (0, 255, 0) if motion >= recognizer.motion_threshold else (0, 0, 255), 2)
 
         # New detection indicator
         if is_new:
@@ -378,14 +443,17 @@ def main():
             keypoints = extract_keypoints_arms_only(results)
 
             # Recognize gesture (with motion detection)
-            gesture_name, confidence, is_new, motion = recognizer.process_frame(keypoints)
+            gesture_name, confidence, is_new, motion_info = recognizer.process_frame(keypoints)
 
             # Print new detections
-            if is_new:
-                print(f"✓ Detected: {gesture_name.upper()} (confidence: {confidence:.3f}, motion: {motion:.3f})")
+            if is_new and gesture_name:
+                motion_val = motion_info.get('total', 0.0) if isinstance(motion_info, dict) else motion_info
+                h_motion = motion_info.get('horizontal', 0.0) if isinstance(motion_info, dict) else 0
+                v_motion = motion_info.get('vertical', 0.0) if isinstance(motion_info, dict) else 0
+                print(f"✓ Detected: {gesture_name.upper()} (confidence: {confidence:.3f}, motion: {motion_val:.3f}, H:{h_motion:.2f}, V:{v_motion:.2f})")
 
             # Draw UI
-            image = draw_ui(image, gesture_name, confidence, is_new, recognizer, avg_fps, motion)
+            image = draw_ui(image, gesture_name, confidence, is_new, recognizer, avg_fps, motion_info)
 
             # Show frame
             cv2.imshow('Gesture Recognition (Motion-Based)', image)

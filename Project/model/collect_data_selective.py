@@ -372,9 +372,10 @@ def main():
                 print(f"✓ Cleared old data for '{gesture}'")
 
             # Preview
-            print("Preview mode - Press SPACE when ready, 's' to skip")
+            print("Preview mode - Press SPACE when ready, 's' to skip, 'p' to pause")
 
             preview = True
+            paused = False
             while preview:
                 ret, frame = cap.read()
                 if not ret:
@@ -394,40 +395,61 @@ def main():
                 cv2.rectangle(overlay, (0, 0), (w, 200), (0, 0, 0), -1)
                 image = cv2.addWeighted(overlay, 0.5, image, 0.5, 0)
 
-                cv2.putText(image, f"PREVIEW: {gesture.upper()}",
-                           (20, 50), cv2.FONT_HERSHEY_SIMPLEX,
-                           1.5, (0, 255, 255), 3)
+                # Show PAUSED overlay if paused
+                if paused:
+                    pause_overlay = image.copy()
+                    cv2.rectangle(pause_overlay, (0, 0), (w, h), (0, 0, 0), -1)
+                    image = cv2.addWeighted(pause_overlay, 0.7, image, 0.3, 0)
 
-                cv2.putText(image, show_gesture_instructions(gesture),
-                           (20, 100), cv2.FONT_HERSHEY_SIMPLEX,
-                           0.7, (255, 255, 255), 2)
+                    cv2.putText(image, "PAUSED",
+                               (w//2 - 150, h//2), cv2.FONT_HERSHEY_SIMPLEX,
+                               2.5, (0, 255, 255), 5)
+                    cv2.putText(image, "Press 'p' to resume",
+                               (w//2 - 150, h//2 + 60), cv2.FONT_HERSHEY_SIMPLEX,
+                               1.0, (255, 255, 255), 2)
+                else:
+                    cv2.putText(image, f"PREVIEW: {gesture.upper()}",
+                               (20, 50), cv2.FONT_HERSHEY_SIMPLEX,
+                               1.5, (0, 255, 255), 3)
 
-                mode_text = f"Mode: {plan['mode'].upper()} | Sequences: {plan['count']}"
-                cv2.putText(image, mode_text,
-                           (20, 140), cv2.FONT_HERSHEY_SIMPLEX,
-                           0.6, (200, 200, 200), 2)
+                    cv2.putText(image, show_gesture_instructions(gesture),
+                               (20, 100), cv2.FONT_HERSHEY_SIMPLEX,
+                               0.7, (255, 255, 255), 2)
 
-                cv2.putText(image, "SPACE: Start | 's': Skip | 'q': Quit",
-                           (20, 180), cv2.FONT_HERSHEY_SIMPLEX,
-                           0.7, (200, 200, 200), 2)
+                    mode_text = f"Mode: {plan['mode'].upper()} | Sequences: {plan['count']}"
+                    cv2.putText(image, mode_text,
+                               (20, 140), cv2.FONT_HERSHEY_SIMPLEX,
+                               0.6, (200, 200, 200), 2)
+
+                    cv2.putText(image, "SPACE: Start | 's': Skip | 'p': Pause | 'q': Quit",
+                               (20, 180), cv2.FONT_HERSHEY_SIMPLEX,
+                               0.7, (200, 200, 200), 2)
 
                 cv2.imshow('Data Collection', image)
 
                 key = cv2.waitKey(10) & 0xFF
-                if key == ord(' '):
-                    preview = False
-                elif key == ord('s'):
-                    print(f"Skipping {gesture}")
-                    preview = False
-                    continue
-                elif key == ord('q'):
-                    cap.release()
-                    cv2.destroyAllWindows()
-                    print("\n✓ Collection stopped")
-                    return
+                if key == ord('p'):
+                    paused = not paused
+                    if paused:
+                        print("  ⏸  Paused - Press 'p' to resume")
+                    else:
+                        print("  ▶  Resumed")
+                elif not paused:  # Only respond to other keys when not paused
+                    if key == ord(' '):
+                        preview = False
+                    elif key == ord('s'):
+                        print(f"Skipping {gesture}")
+                        preview = False
+                        continue
+                    elif key == ord('q'):
+                        cap.release()
+                        cv2.destroyAllWindows()
+                        print("\n✓ Collection stopped")
+                        return
 
             # Collect sequences with UUID-based unique identifiers
             start_idx = plan['start_index']
+            paused_between = False
 
             for seq_offset in range(plan['count']):
                 display_num = start_idx + seq_offset + 1
@@ -447,7 +469,46 @@ def main():
                     break
 
                 print("✓")
-                time.sleep(0.5)
+
+                # Brief pause between sequences with option to pause longer
+                if seq_offset < plan['count'] - 1:  # Not the last sequence
+                    # Show a quick preview with pause option
+                    pause_time = time.time()
+                    paused_between = False
+
+                    while time.time() - pause_time < 0.5 or paused_between:
+                        ret, frame = cap.read()
+                        if not ret:
+                            break
+
+                        frame = cv2.flip(frame, 1)
+                        h, w, _ = frame.shape
+
+                        if paused_between:
+                            pause_overlay = frame.copy()
+                            cv2.rectangle(pause_overlay, (0, 0), (w, h), (0, 0, 0), -1)
+                            frame = cv2.addWeighted(pause_overlay, 0.7, frame, 0.3, 0)
+
+                            cv2.putText(frame, "PAUSED",
+                                       (w//2 - 150, h//2), cv2.FONT_HERSHEY_SIMPLEX,
+                                       2.5, (0, 255, 255), 5)
+                            cv2.putText(frame, "Press 'p' to resume",
+                                       (w//2 - 150, h//2 + 60), cv2.FONT_HERSHEY_SIMPLEX,
+                                       1.0, (255, 255, 255), 2)
+
+                        cv2.imshow('Data Collection', frame)
+
+                        key = cv2.waitKey(10) & 0xFF
+                        if key == ord('p'):
+                            paused_between = not paused_between
+                            if paused_between:
+                                print("\n  ⏸  Paused - Press 'p' to resume", end='')
+                            else:
+                                print("\n  ▶  Resumed", end='')
+                                pause_time = time.time()  # Reset timer when resuming
+
+                    if not paused_between:
+                        print()  # New line after sequence completion
 
             total_now = get_existing_sequence_count(gesture)
             print(f"\n✓ Completed {gesture} - Total sequences: {total_now}")
