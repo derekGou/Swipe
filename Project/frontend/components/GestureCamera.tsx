@@ -26,6 +26,7 @@ export default function GestureCamera({ onGesture }: GestureCameraProps) {
   const [confidenceThreshold] = useState(CONFIG.CONFIDENCE_THRESHOLD);
   const [motionThreshold] = useState(CONFIG.MOTION_THRESHOLD);
   const [initStatus, setInitStatus] = useState<string>('Initializing...');
+  const [isInFrame, setIsInFrame] = useState<boolean>(true);
   const lastActionGestureRef = useRef<string | null>(null);
   const labelTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -188,6 +189,12 @@ export default function GestureCamera({ onGesture }: GestureCameraProps) {
         }
       }
 
+      // Check if user is in frame (either pose or hands detected)
+      const userDetected =
+        (poseResults.landmarks && poseResults.landmarks.length > 0) ||
+        (handResults.landmarks && handResults.landmarks.length > 0);
+      setIsInFrame(userDetected);
+
       // Extract keypoints
       const poseLandmarks = poseResults.landmarks?.[0];
       const leftHand =
@@ -257,7 +264,13 @@ export default function GestureCamera({ onGesture }: GestureCameraProps) {
   };
 
   return (
-    <div className="w-full h-full relative bg-gray-900 rounded-xl overflow-hidden">
+    <div
+      className="w-full h-full relative bg-gray-900 rounded-xl overflow-hidden transition-all duration-300"
+      style={{
+        border: `6px solid ${isInFrame ? '#3b82f6' : '#ef4444'}`,
+        boxShadow: `0 0 20px ${isInFrame ? '#3b82f680' : '#ef444480'}`,
+      }}
+    >
       <video ref={videoRef} className="hidden" playsInline style={{ transform: 'scaleX(-1)' }} />
       <canvas ref={canvasRef} className="w-full h-full object-contain" />
 
@@ -308,6 +321,20 @@ export default function GestureCamera({ onGesture }: GestureCameraProps) {
           </div>
         </div>
       )}
+
+      {/* Frame Detection Status */}
+      <div className="absolute bottom-4 right-4 bg-black/70 backdrop-blur-md rounded-lg p-3">
+        <div className="flex items-center gap-2">
+          <div
+            className={`w-3 h-3 rounded-full transition-colors duration-300 ${
+              isInFrame ? 'bg-blue-500' : 'bg-red-500'
+            }`}
+          />
+          <div className="text-sm text-gray-300">
+            {isInFrame ? 'In Frame' : 'Out of Frame'}
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
