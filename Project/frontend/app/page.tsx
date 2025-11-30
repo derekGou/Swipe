@@ -76,6 +76,26 @@ export default function WelcomeSlidesPage() {
   })
   const windowId = useMemo(() => crypto.randomUUID(), [])
 
+  // Gesture consent state (null = unanswered). persisted to localStorage.
+  const [gestureConsent, setGestureConsent] = useState<boolean | null>(null)
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem('gestureConsent')
+      if (v !== null) setGestureConsent(v === 'true')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  const answerGestureConsent = useCallback((choice: boolean) => {
+    setGestureConsent(choice)
+    try {
+      localStorage.setItem('gestureConsent', choice ? 'true' : 'false')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
   const slideCount = SLIDES.length
   const clampIndex = useCallback(
     (i: number) => Math.max(0, Math.min(i, slideCount - 1)),
@@ -474,8 +494,8 @@ export default function WelcomeSlidesPage() {
 
                 {/* Gesture Slide */}
                 {s.id === 2 && (
-                  <div className="mt-10 flex flex-col items-center gap-6 pointer-events-auto">
-                    <div className="w-full max-w-md h-80 bg-black rounded-lg overflow-hidden border shadow flex items-center justify-center">
+                  <div className=" flex flex-col items-center gap-4 pointer-events-auto">
+                    <div className="w-150 h-100 bg-black rounded-lg overflow-hidden border shadow flex items-center justify-center">
                       <video
                         ref={videoRef}
                         className="w-full h-full object-contain"
@@ -486,50 +506,18 @@ export default function WelcomeSlidesPage() {
                     <p className="text-center text-sm text-gray-500">
                       Make sure your hands are visible and well lit.
                     </p>
-                    <p className="text-center text-lg font-medium mt-4">
-                      Can we use your gestures to train our model to be more
-                      accurate?
-                    </p>
-                    <div className="flex gap-6 mt-2">
-                      <button
-                        className="px-6 py-2 rounded-lg bg-primary text-white font-semibold cursor-pointer hover:bg-primary-hover transition"
-                        onClick={() => {
-                          //alert('Thanks for agreeing! Proceeding to next step.')
-                          next()
-                        }}
-                      >
-                        Yes
-                      </button>
-
-                      <button
-                        className="px-6 py-2 rounded-lg bg-primary text-white font-semibold cursor-pointer hover:bg-primary-hover transition"
-                        onClick={() => {
-                          //alert('No problem! Proceeding to next step.')
-                          next()
-                        }}
-                      >
-                        No
-                      </button>
-                    </div>
-                    <button
-                      className="mt-4 text-sm underline text-gray-500 cursor-pointer hover:text-gray-700"
-                      onClick={next}
-                    >
-                      Skip
-                    </button>
                   </div>
                 )}
 
                 {/* Begin Presentation Slide */}
                 {s.id === 3 && (
                   // <button onClick={startPresentation}>Begin</button>
-
                   <button
-                        className=" px-6 py-2 rounded-lg bg-primary text-white font-semibold cursor-pointer hover:bg-primary-hover transition pointer-events-auto"//cursor:pointer"
-                        onClick={startPresentation}
-                      >
-                        Begin
-                      </button>
+                    className="mt-8 px-6 py-2 rounded-lg bg-primary text-white font-semibold cursor-pointer hover:bg-primary-hover transition pointer-events-auto"
+                    onClick={startPresentation}
+                  >
+                    Begin
+                  </button>
                 )}
               </article>
             ))}
@@ -563,7 +551,6 @@ export default function WelcomeSlidesPage() {
             <ChevronRight className="w-5 h-5 text-secondary-foreground group-hover:text-white transition-colors" />
           </button>
 
-
           {/* Dots */}
           <div className="absolute bottom-6 left-0 w-full flex flex-col sm:flex-row items-center justify-center gap-4 px-6">
             <div className="flex items-center gap-2">
@@ -589,6 +576,34 @@ export default function WelcomeSlidesPage() {
               })}
             </div>
           </div>
+
+          {/* Gesture consent banner (cookie-style) */}
+          {index === 2 && gestureConsent === null && (
+            <div
+              className="fixed left-4 right-4 bottom-6 md:left-20 md:right-20 z-50 pointer-events-auto"
+              style={{ maxWidth: '1200px', margin: '0 auto' }}
+            >
+              <div className="bg-background border rounded-lg shadow-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="text-sm text-gray-700">
+                  Can we use your gestures to train our model to be more accurate?
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => answerGestureConsent(true)}
+                    className="px-4 py-2 bg-primary text-white rounded cursor-pointer hover:bg-primary-hover transition"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    onClick={() => answerGestureConsent(false)}
+                    className="px-4 py-2 border rounded cursor-pointer hover:bg-gray-100 transition"
+                  >
+                    No
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
     </main>
