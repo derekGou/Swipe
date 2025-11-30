@@ -3,10 +3,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { pdfjs, Document, Page } from 'react-pdf'
 
-pdfjs.GlobalWorkerOptions.workerSrc = new URL(
-  'pdfjs-dist/build/pdf.worker.mjs',
-  import.meta.url
-).toString()
+// Use local worker file from public folder
+pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs'
 
 interface PDFViewerProps {
   file?: File | Blob | string | null

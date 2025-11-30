@@ -18,6 +18,10 @@ const PDFViewer = dynamic<{
   ssr: false,
 })
 
+const GestureCamera = dynamic(() => import('../../components/GestureCamera'), {
+  ssr: false,
+})
+
 type PresentationMessage =
   | { type: 'REQUEST_STATE'; senderId: string }
   | { type: 'FILE_URL'; senderId: string; url: string }
@@ -35,24 +39,9 @@ export default function PresenterPage() {
   const [pdfUrl, setPdfUrl] = useState<string | null>(null)
   const [currentPage, setCurrentPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
-  const videoRef = useRef<HTMLVideoElement | null>(null)
-  const cameraStreamRef = useRef<MediaStream | null>(null)
   const channelRef = useRef<BroadcastChannel | null>(null)
   const latestTotalsRef = useRef(1)
   const windowId = useMemo(() => crypto.randomUUID(), [])
-
-  const stopCamera = useCallback(() => {
-    if (cameraStreamRef.current) {
-      cameraStreamRef.current.getTracks().forEach((track) => track.stop())
-      cameraStreamRef.current = null
-    }
-    if (videoRef.current?.srcObject) {
-      ;(videoRef.current.srcObject as MediaStream)
-        .getTracks()
-        .forEach((track) => track.stop())
-      videoRef.current.srcObject = null
-    }
-  }, [])
 
   const sendMessage = useCallback(
     (message: Omit<PresentationMessage, 'senderId'>) => {
@@ -92,9 +81,26 @@ export default function PresenterPage() {
 
   const handlePresenterExit = useCallback(() => {
     sendMessage({ type: 'END_SESSION' })
-    stopCamera()
     window.close()
-  }, [sendMessage, stopCamera])
+  }, [sendMessage])
+
+  const handleGesture = useCallback(
+    (gesture: string) => {
+      switch (gesture) {
+        case 'swipe_left':
+          // Swipe left = next slide (gestures are mirrored)
+          goToPage((prev) => prev + 1)
+          break
+        case 'swipe_right':
+          // Swipe right = previous slide (gestures are mirrored)
+          goToPage((prev) => prev - 1)
+          break
+        default:
+          break
+      }
+    },
+    [goToPage]
+  )
 
   useEffect(() => {
     latestTotalsRef.current = totalPages
@@ -123,7 +129,6 @@ export default function PresenterPage() {
           }
           break
         case 'END_SESSION':
-          stopCamera()
           window.close()
           break
         default:
@@ -138,27 +143,7 @@ export default function PresenterPage() {
       channel.removeEventListener('message', handleMessage)
       channel.close()
     }
-  }, [stopCamera, windowId])
-
-  useEffect(() => {
-    navigator.mediaDevices
-      .getUserMedia({ video: true })
-      .then((stream) => {
-        cameraStreamRef.current = stream
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream
-          videoRef.current.play()
-        }
-      })
-      .catch(() =>
-        alert('Unable to access the camera in the presenter window.')
-      )
-
-    return () => {
-      sendMessage({ type: 'END_SESSION' })
-      stopCamera()
-    }
-  }, [sendMessage, stopCamera])
+  }, [windowId])
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
@@ -177,13 +162,7 @@ export default function PresenterPage() {
   return (
     <main className="w-full h-screen flex bg-secondary-foreground text-background">
       <section className="w-[30%] h-full bg-secondary-foreground flex items-center justify-center p-4">
-        <video
-          ref={videoRef}
-          className="w-full h-full object-contain rounded-xl border border-tertiary/60 bg-secondary-foreground"
-          autoPlay
-          playsInline
-          muted
-        />
+        <GestureCamera onGesture={handleGesture} />
       </section>
       <section className="flex-1 h-full relative bg-tertiary flex flex-col">
         <div className="absolute top-4 right-4 flex gap-3 z-10">
