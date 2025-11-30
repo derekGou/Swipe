@@ -14,7 +14,7 @@ const PDFViewer = dynamic<{
   scrollable?: boolean
   pageNumber?: number
   onDocumentLoad?: (numPages: number) => void
-}>(() => import('../../components/PDFViewertemp').then((mod) => mod.default), {
+}>(() => import('../../components/PDFViewer').then((mod) => mod.default), {
   ssr: false,
 })
 

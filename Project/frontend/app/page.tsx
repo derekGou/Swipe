@@ -10,7 +10,7 @@ const PDFViewer = dynamic<{
   scrollable?: boolean
   pageNumber?: number
   onDocumentLoad?: (numPages: number) => void
-}>(() => import('../components/PDFViewertemp').then((mod) => mod.default), {
+}>(() => import('../components/PDFViewer').then((mod) => mod.default), {
   ssr: false,
 })
 
@@ -462,7 +462,7 @@ export default function WelcomeSlidesPage() {
                           </button>
                           <button
                             onClick={() => handleNext({ broadcast: false })}
-                            className="px-4 py-2 bg-primary text-background rounded hover:bg-primary-hover transition"
+                            className="px-4 py-2 bg-primary text-background rounded hover:bg-primary-hover transition cursor-pointer"
                           >
                             Next Page
                           </button>
