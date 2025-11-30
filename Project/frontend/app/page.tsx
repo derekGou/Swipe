@@ -380,7 +380,7 @@ export default function WelcomeSlidesPage() {
         <section className="relative w-full h-full bg-secondary-foreground text-background">
           <div className="absolute top-4 right-4 z-10">
             <button
-              className="px-4 py-2 bg-destructive text-background rounded hover:opacity-90 transition"
+              className="px-4 py-2 bg-destructive text-background rounded cursor-pointer hover:opacity-90 transition "
               onClick={exitPresentation}
             >
               Exit Presentation
@@ -412,7 +412,7 @@ export default function WelcomeSlidesPage() {
             {SLIDES.map((s) => (
               <article
                 key={s.id}
-                className="shrink-0 w-screen h-full flex flex-col justify-center items-center px-6"
+                className="shrink-0 w-screen h-full flex flex-col justify-center items-center px-6 pointer-events-none"
               >
                 <h2 className="text-3xl sm:text-5xl font-semibold mb-6 text-center">
                   {s.title}
@@ -421,7 +421,7 @@ export default function WelcomeSlidesPage() {
 
                 {/* PDF Upload Slide */}
                 {s.id === 1 && (
-                  <div className="mt-8 flex flex-col items-center gap-4 w-full max-w-2xl mx-auto">
+                  <div className="mt-8 flex flex-col items-center gap-4 w-full max-w-2xl mx-auto pointer-events-auto">
                     {!pdfFile ? (
                       <label className="flex flex-col items-center justify-center w-full h-72 border-4 border-dashed rounded-lg cursor-pointer hover:border-blue-500">
                         <span>Click to upload a PDF</span>
@@ -448,7 +448,7 @@ export default function WelcomeSlidesPage() {
                           </div>
                           <button
                             onClick={deletePdf}
-                            className="absolute top-2 right-2 bg-destructive text-background px-2 py-1 rounded hover:opacity-90 transition"
+                            className="absolute top-2 right-2 bg-destructive text-background px-2 py-1 rounded cursor-pointer hover:opacity-90 transition "
                           >
                             Remove PDF
                           </button>
@@ -456,13 +456,13 @@ export default function WelcomeSlidesPage() {
                         <div className="flex gap-4 mt-4">
                           <button
                             onClick={() => handlePrev({ broadcast: false })}
-                            className="px-4 py-2 bg-primary text-background rounded hover:bg-primary-hover transition cursor-pointer"
+                            className="px-4 py-2 bg-primary text-background rounded cursor-pointer hover:bg-primary-hover transition"
                           >
                             Previous Page
                           </button>
                           <button
                             onClick={() => handleNext({ broadcast: false })}
-                            className="px-4 py-2 bg-primary text-background rounded hover:bg-primary-hover transition"
+                            className="px-4 py-2 bg-primary text-background rounded cursor-pointer hover:bg-primary-hover transition"
                           >
                             Next Page
                           </button>
@@ -474,7 +474,7 @@ export default function WelcomeSlidesPage() {
 
                 {/* Gesture Slide */}
                 {s.id === 2 && (
-                  <div className="mt-10 flex flex-col items-center gap-6">
+                  <div className="mt-10 flex flex-col items-center gap-6 pointer-events-auto">
                     <div className="w-full max-w-md h-80 bg-black rounded-lg overflow-hidden border shadow flex items-center justify-center">
                       <video
                         ref={videoRef}
@@ -492,18 +492,19 @@ export default function WelcomeSlidesPage() {
                     </p>
                     <div className="flex gap-6 mt-2">
                       <button
-                        className="px-6 py-2 rounded-lg bg-gray-500 text-white font-semibold hover:bg-gray-600 transition"
+                        className="px-6 py-2 rounded-lg bg-primary text-white font-semibold cursor-pointer hover:bg-primary-hover transition"
                         onClick={() => {
-                          alert('Thanks for agreeing! Proceeding to next step.')
+                          //alert('Thanks for agreeing! Proceeding to next step.')
                           next()
                         }}
                       >
                         Yes
                       </button>
+
                       <button
-                        className="px-6 py-2 rounded-lg bg-gray-500 text-white font-semibold hover:bg-gray-600 transition"
+                        className="px-6 py-2 rounded-lg bg-primary text-white font-semibold cursor-pointer hover:bg-primary-hover transition"
                         onClick={() => {
-                          alert('No problem! Proceeding to next step.')
+                          //alert('No problem! Proceeding to next step.')
                           next()
                         }}
                       >
@@ -511,7 +512,7 @@ export default function WelcomeSlidesPage() {
                       </button>
                     </div>
                     <button
-                      className="mt-4 text-sm underline text-gray-500 hover:text-gray-700"
+                      className="mt-4 text-sm underline text-gray-500 cursor-pointer hover:text-gray-700"
                       onClick={next}
                     >
                       Skip
@@ -521,7 +522,14 @@ export default function WelcomeSlidesPage() {
 
                 {/* Begin Presentation Slide */}
                 {s.id === 3 && (
-                  <button onClick={startPresentation}>Begin</button>
+                  // <button onClick={startPresentation}>Begin</button>
+
+                  <button
+                        className=" px-6 py-2 rounded-lg bg-primary text-white font-semibold cursor-pointer hover:bg-primary-hover transition pointer-events-auto"//cursor:pointer"
+                        onClick={startPresentation}
+                      >
+                        Begin
+                      </button>
                 )}
               </article>
             ))}
@@ -532,9 +540,9 @@ export default function WelcomeSlidesPage() {
           <button
             aria-label="Previous step"
             onClick={prev}
-            className="group absolute top-1/2 left-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
-                        rounded-full w-10 h-10 border bg-tertiary/50 border-tertiary/60 
-                        hover:bg-blue-500 cursor-pointer transition-colors"
+            className="group absolute z-50 top-1/2 left-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
+                      rounded-full w-10 h-10 border bg-tertiary/50 border-tertiary/60
+                      hover:bg-blue-500 transition-colors cursor-pointer pointer-events-auto"
           >
             <ChevronLeft className="w-5 h-5 text-secondary-foreground group-hover:text-white transition-colors" />
           </button>
@@ -543,17 +551,18 @@ export default function WelcomeSlidesPage() {
           <button
             aria-label="Next step"
             onClick={next}
-            disabled={index === 1 && !pdfFile} // disable if no PDF on slide 1
-            className={`group absolute top-1/2 right-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
-                        rounded-full w-10 h-10 border transition-colors
-                        ${
-                          index === 1 && !pdfFile
-                            ? 'bg-gray-200 cursor-not-allowed opacity-50 border-gray-300'
-                            : 'bg-tertiary/50 border-tertiary/60 hover:bg-blue-500 hover:text-white cursor-pointer'
-                        }`}
+            disabled={index === 1 && !pdfFile}
+            className={`group absolute z-50 top-1/2 right-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
+                      rounded-full w-10 h-10 border transition-colors
+                      ${
+                        index === 1 && !pdfFile
+                          ? 'bg-gray-200 cursor-not-allowed opacity-50 border-gray-300 pointer-events-none'
+                          : 'bg-tertiary/50 border-tertiary/60 hover:bg-blue-500 hover:text-white cursor-pointer pointer-events-auto'
+                      }`}
           >
             <ChevronRight className="w-5 h-5 text-secondary-foreground group-hover:text-white transition-colors" />
           </button>
+
 
           {/* Dots */}
           <div className="absolute bottom-6 left-0 w-full flex flex-col sm:flex-row items-center justify-center gap-4 px-6">
@@ -572,8 +581,8 @@ export default function WelcomeSlidesPage() {
                       isBlocked
                         ? 'w-2 h-2 bg-gray-300 cursor-not-allowed'
                         : isActive
-                        ? 'w-3 h-3 bg-gray-700'
-                        : 'w-2 h-2 bg-gray-400 hover:bg-gray-500'
+                        ? 'w-3 h-3 bg-gray-700 cursor-pointer'
+                        : 'w-2 h-2 bg-gray-400 hover:bg-gray-500 cursor-pointer'
                     }`}
                   />
                 )
