@@ -1,10 +1,6 @@
 "use client";
 
-import React, {
-  useState,
-  useImperativeHandle,
-  forwardRef,
-} from "react";
+import React, { useState, useImperativeHandle, forwardRef } from "react";
 import { pdfjs, Document, Page } from "react-pdf";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
@@ -33,6 +29,20 @@ const PDFViewer = forwardRef<PDFViewerHandle, PDFViewerProps>(
     const [panX, setPanX] = useState(0);
     const [panY, setPanY] = useState(0);
 
+    // --- container ref + dynamic page width ---
+    const containerRef = React.useRef<HTMLDivElement>(null);
+    //const [pageWidth, setPageWidth] = useState<number | undefined>(undefined);
+
+    // React.useEffect(() => {
+    //   const updateWidth = () => {
+    //     if (!containerRef.current) return;
+    //     setPageWidth(containerRef.current.clientWidth);
+    //   };
+    //   updateWidth();
+    //   window.addEventListener("resize", updateWidth);
+    //   return () => window.removeEventListener("resize", updateWidth);
+    // }, []);
+
     const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
       setNumPages(numPages);
       setPageNumber(1);
@@ -59,6 +69,7 @@ const PDFViewer = forwardRef<PDFViewerHandle, PDFViewerProps>(
 
     return (
       <div
+        ref={containerRef}
         className={`w-full h-full flex items-center justify-center ${
           scrollable ? "overflow-auto" : "overflow-hidden"
         }`}
@@ -66,16 +77,14 @@ const PDFViewer = forwardRef<PDFViewerHandle, PDFViewerProps>(
       >
         <div
           style={{
-            transform: scrollable
-              ? undefined
-              : `translate(${panX}px, ${panY}px) scale(${scale})`,
+            transform: `translate(${panX}px, ${panY}px) scale(${scale})`,
             transformOrigin: "top left",
           }}
         >
           <Document file={file} onLoadSuccess={onDocumentLoadSuccess}>
             <Page
               pageNumber={pageNumber}
-              scale={scale}
+              //width={pageWidth} // auto-fit width
               renderTextLayer={false}
               renderAnnotationLayer={false}
             />
@@ -86,5 +95,5 @@ const PDFViewer = forwardRef<PDFViewerHandle, PDFViewerProps>(
   }
 );
 
-PDFViewer.displayName = "PDFViewer";
 export default PDFViewer;
+
