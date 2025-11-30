@@ -380,8 +380,8 @@ def main():
     sixseven_index = GESTURES.index('sixseven') if 'sixseven' in GESTURES else None
     if sixseven_index is not None and sixseven_index in class_weights:
         original_weight = class_weights[sixseven_index]
-        class_weights[sixseven_index] = 0.67  # Reduce to 0.67
-        print(f"💡 'sixseven' weight: {original_weight:.2f} (balanced) → 0.67 (reduced)")
+        class_weights[sixseven_index] = 0.51  # Reduce to 0.51
+        print(f"💡 'sixseven' weight: {original_weight:.2f} (balanced) → 0.51 (reduced)")
 
     # Fill in any missing classes with 1.0
     for i in range(NUM_CLASSES):
@@ -399,7 +399,7 @@ def main():
             print(f"  {gesture:15s}: {weight:.2f} ⬇️ (reduced to prevent dominance)")
         else:
             print(f"  {gesture:15s}: {weight:.2f} (balanced)")
-    print("\nℹ️  Weights: 'none' boosted to reduce false positives, 'sixseven' reduced to 0.67")
+    print("\nℹ️  Weights: 'none' boosted to reduce false positives, 'sixseven' reduced to 0.51")
 
     # Train model
     print("\n" + "=" * 70)
