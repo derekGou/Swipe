@@ -3,6 +3,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 // Dynamically import the PDFViewer to avoid SSR issues
 const PDFViewer = dynamic<{
@@ -434,10 +443,55 @@ export default function WelcomeSlidesPage() {
                 key={s.id}
                 className="shrink-0 w-screen h-full flex flex-col justify-center items-center px-6 pointer-events-none"
               >
-                <h2 className="text-3xl sm:text-5xl font-semibold mb-6 text-center">
-                  {s.title}
-                </h2>
-                <p className="text-lg sm:text-xl text-center">{s.body}</p>
+                {/* Welcome Slide - What is Swipe? */}
+                {s.id === 0 && (
+                  <div className="w-full max-w-4xl mx-auto pointer-events-auto px-4 sm:px-6">
+                    <Card className="shadow-lg">
+                      <CardHeader className="text-center">
+                        <CardTitle className="text-3xl sm:text-4xl lg:text-5xl">
+                          {s.title}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4 sm:space-y-6">
+                        <p className="text-base sm:text-lg lg:text-xl leading-relaxed font-medium text-secondary-foreground">
+                          Swipe lets you present by just using your hands,
+                          making it fun and easy—almost like magic.
+                        </p>
+                        <p className="text-base sm:text-lg lg:text-xl leading-relaxed text-secondary-foreground/90">
+                          Swipe is a tool that lets you control your
+                          presentation using only your hands. Instead of
+                          clicking a mouse or pressing a button, you can wave
+                          your hand to go to the next slide, move back, zoom in,
+                          or look around a slide.
+                        </p>
+                        <p className="text-base sm:text-lg lg:text-xl leading-relaxed text-secondary-foreground/90">
+                          A camera watches your hand movements, and Swipe's
+                          smart computer model figures out what action you want
+                          to do. It also has a simple website where you can
+                          upload your slides and present easily.
+                        </p>
+                      </CardContent>
+                      <CardFooter className="flex justify-center">
+                        <Button
+                          onClick={next}
+                          size="lg"
+                          className="bg-primary text-primary-foreground hover:bg-primary-hover"
+                        >
+                          Begin!
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  </div>
+                )}
+
+                {s.id !== 0 && (
+                  <>
+                    <h2 className="text-3xl sm:text-5xl font-semibold mb-6 text-center">
+                      {s.title}
+                    </h2>
+                    <p className="text-lg sm:text-xl text-center">{s.body}</p>
+                  </>
+                )}
 
                 {/* PDF Upload Slide */}
                 {s.id === 1 && (
@@ -596,7 +650,8 @@ export default function WelcomeSlidesPage() {
             >
               <div className="bg-background border rounded-lg shadow-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="text-sm text-gray-700">
-                  Can we use your gestures to train our model to be more accurate?
+                  Can we use your gestures to train our model to be more
+                  accurate?
                 </div>
                 <div className="flex gap-3">
                   <button
