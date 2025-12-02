@@ -59,7 +59,8 @@ export const CONFIG = {
   CONFIDENCE_THRESHOLD: 0.4,
   SMOOTHING_WINDOW: 5,
   GESTURE_COOLDOWN: 10,
-  MOTION_THRESHOLD: 3.5,
+  MOTION_THRESHOLD_NAVIGATION: 3.5,  // Higher threshold for swipe gestures
+  MOTION_THRESHOLD_ZOOMED: 0.8,      // Lower threshold for pan (slower movements)
   MIN_DIRECTIONAL_MOTION: 0.3,
   ZOOM_THRESHOLD: 1.0, // Switch to zoomed model when scale > 1.0
 };

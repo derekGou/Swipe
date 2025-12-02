@@ -58,18 +58,25 @@ export function useGestureRecognition() {
 
   // Select appropriate model based on zoom state
   const selectModel = useCallback(
-    (scale: number): { model: tf.LayersModel | null; gestures: GestureConfig[]; modelType: ModelType } => {
+    (scale: number): {
+      model: tf.LayersModel | null;
+      gestures: GestureConfig[];
+      modelType: ModelType;
+      motionThreshold: number;
+    } => {
       if (scale > CONFIG.ZOOM_THRESHOLD) {
         return {
           model: modelZoomed,
           gestures: GESTURES_ZOOMED,
           modelType: ModelType.ZOOMED,
+          motionThreshold: CONFIG.MOTION_THRESHOLD_ZOOMED,
         };
       } else {
         return {
           model: modelNavigation,
           gestures: GESTURES_NAVIGATION,
           modelType: ModelType.NAVIGATION,
+          motionThreshold: CONFIG.MOTION_THRESHOLD_NAVIGATION,
         };
       }
     },
@@ -79,7 +86,7 @@ export function useGestureRecognition() {
   const processFrame = useCallback(
     (keypoints: number[], scale: number = 1.0): GestureResult | null => {
       // Select appropriate model based on scale
-      const { model, gestures, modelType } = selectModel(scale);
+      const { model, gestures, modelType, motionThreshold } = selectModel(scale);
 
       if (!model || keypoints.length !== CONFIG.NUM_FEATURES) {
         return null;
@@ -87,7 +94,9 @@ export function useGestureRecognition() {
 
       // Track model switches and clear sequence buffer on switch
       if (modelType !== activeModelType) {
-        console.log(`Switching to ${modelType} model (scale: ${scale.toFixed(2)})`);
+        console.log(
+          `Switching to ${modelType} model (scale: ${scale.toFixed(2)}, motion threshold: ${motionThreshold})`
+        );
         setActiveModelType(modelType);
         sequenceRef.current = [];
         predictionsRef.current = [];
@@ -112,8 +121,8 @@ export function useGestureRecognition() {
       // Calculate motion
       const motionInfo = calculateMotion(sequenceRef.current);
 
-      // If not enough motion, return 'none'
-      if (motionInfo.total < CONFIG.MOTION_THRESHOLD) {
+      // If not enough motion, return 'none' (use model-specific threshold)
+      if (motionInfo.total < motionThreshold) {
         return {
           gesture: 'none',
           confidence: 0,
