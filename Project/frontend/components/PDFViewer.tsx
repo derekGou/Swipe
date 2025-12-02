@@ -1,7 +1,12 @@
 'use client'
 
-import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { pdfjs, Document, Page } from 'react-pdf'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { pdfjs } from 'react-pdf'
+import type {
+  PDFDocumentProxy,
+  PDFDocumentLoadingTask,
+  RenderTask,
+} from 'pdfjs-dist/types/src/display/api'
 
 // Use local worker file from public folder
 pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs'
@@ -41,8 +46,18 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     width: 0,
     height: 0,
   })
+  const [pdfInstance, setPdfInstance] = useState<PDFDocumentProxy | null>(null)
+  const [imageCache, setImageCache] = useState<Record<number, string>>({})
+  const [displayedPage, setDisplayedPage] = useState(
+    Math.max(1, pageNumber ?? 1)
+  )
+  const [isRendering, setIsRendering] = useState(false)
 
   const containerRef = useRef<HTMLDivElement>(null)
+  const pdfTaskRef = useRef<PDFDocumentLoadingTask | null>(null)
+  const renderTaskRef = useRef<RenderTask | null>(null)
+  const loadingPagesRef = useRef<Set<number>>(new Set())
+  const sizeSignatureRef = useRef<string>('')
 
   useEffect(() => {
     const node = containerRef.current
@@ -64,35 +79,187 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     return () => resizeObserver.disconnect()
   }, [])
 
-  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
-    onDocumentLoad?.(numPages)
-  }
+  useEffect(() => {
+    if (!file) {
+      setPdfInstance(null)
+      setImageCache({})
+      setDisplayedPage(1)
+      return
+    }
 
-  const handlePageLoadSuccess = (page: pdfjs.PDFPageProxy) => {
-    const viewport = page.getViewport({ scale: 1 })
-    setPageDimensions({
-      width: viewport.width,
-      height: viewport.height,
-    })
-  }
+    let cancelled = false
+    const loadPdf = async () => {
+      try {
+        let source: Parameters<typeof pdfjs.getDocument>[0]
+        if (typeof file === 'string') {
+          source = file
+        } else if (file instanceof Blob) {
+          const buffer = await file.arrayBuffer()
+          source = { data: buffer }
+        } else {
+          source = file as never
+        }
+        const loadingTask = pdfjs.getDocument(source)
+        pdfTaskRef.current = loadingTask
+        const doc = await loadingTask.promise
+        if (!cancelled) {
+          setPdfInstance(doc)
+          onDocumentLoad?.(doc.numPages)
+          setImageCache({})
+          setDisplayedPage(Math.max(1, pageNumber ?? 1))
+        }
+      } catch (err) {
+        console.error('Failed to load PDF', err)
+      }
+    }
+
+    loadPdf()
+
+    return () => {
+      cancelled = true
+      renderTaskRef.current?.cancel()
+      pdfTaskRef.current?.destroy()
+    }
+  }, [file, onDocumentLoad])
 
   const effectiveWidthLimit =
     containerSize.width > 0 ? containerSize.width : 1000
   const effectiveHeightLimit =
     containerSize.height > 0 ? containerSize.height : 600
 
-  const fittedWidth = useMemo(() => {
+  const targetViewport = useMemo(() => {
     if (!pageDimensions) {
-      return effectiveWidthLimit
+      return { width: effectiveWidthLimit, height: effectiveHeightLimit }
     }
     const widthScale = effectiveWidthLimit / pageDimensions.width
     const heightScale = effectiveHeightLimit / pageDimensions.height
     const fitScale = Math.min(widthScale, heightScale)
-    return pageDimensions.width * fitScale
+    return {
+      width: pageDimensions.width * fitScale,
+      height: pageDimensions.height * fitScale,
+      scale: fitScale,
+    }
   }, [pageDimensions, effectiveWidthLimit, effectiveHeightLimit])
 
-  const pageWidth = Math.max(fittedWidth, 1)
-  const resolvedPage = Math.max(1, pageNumber ?? 1)
+  const ensurePageImage = useCallback(
+    async (
+      pageNum: number,
+      options: { setActive?: boolean; force?: boolean } = {}
+    ) => {
+      const { setActive = false, force = false } = options
+      if (
+        !pdfInstance ||
+        !containerSize.width ||
+        !containerSize.height ||
+        pageNum < 1 ||
+        pageNum > pdfInstance.numPages
+      ) {
+        return
+      }
+      if (!force && imageCache[pageNum]) {
+        if (setActive) {
+          setDisplayedPage(pageNum)
+          setIsRendering(false)
+        }
+        return
+      }
+      if (loadingPagesRef.current.has(pageNum)) {
+        return
+      }
+      loadingPagesRef.current.add(pageNum)
+      if (setActive) {
+        setIsRendering(true)
+      }
+      try {
+        const page = await pdfInstance.getPage(pageNum)
+        setPageDimensions({
+          width: page.view[2],
+          height: page.view[3],
+        })
+        const widthScale = containerSize.width / page.view[2]
+        const heightScale = containerSize.height / page.view[3]
+        const scaleValue = Math.min(widthScale, heightScale) || 1
+        const viewport = page.getViewport({ scale: scaleValue })
+        const canvas = document.createElement('canvas')
+        const pixelRatio = window.devicePixelRatio || 1
+        const ctx = canvas.getContext('2d', { alpha: false })
+        canvas.width = viewport.width * pixelRatio
+        canvas.height = viewport.height * pixelRatio
+        canvas.style.width = `${viewport.width}px`
+        canvas.style.height = `${viewport.height}px`
+        ctx?.scale(pixelRatio, pixelRatio)
+        const renderTask = page.render({
+          canvasContext: ctx as CanvasRenderingContext2D,
+          viewport,
+          canvas,
+        })
+        renderTaskRef.current = renderTask
+        await renderTask.promise
+        const dataUrl = canvas.toDataURL('image/png', 0.92)
+        setImageCache((prev) => ({ ...prev, [pageNum]: dataUrl }))
+        if (setActive) {
+          setDisplayedPage(pageNum)
+          setIsRendering(false)
+        }
+      } catch (err) {
+        console.warn('Failed to render page', err)
+        if (setActive) {
+          setIsRendering(false)
+        }
+      } finally {
+        loadingPagesRef.current.delete(pageNum)
+      }
+    },
+    [containerSize.height, containerSize.width, imageCache, pdfInstance]
+  )
+
+  useEffect(() => {
+    if (!pdfInstance) {
+      return
+    }
+    const target = Math.max(1, pageNumber ?? 1)
+    if (imageCache[target]) {
+      setDisplayedPage(target)
+      setIsRendering(false)
+    } else {
+      ensurePageImage(target, { setActive: true })
+    }
+  }, [ensurePageImage, imageCache, pageNumber, pdfInstance])
+
+  useEffect(() => {
+    if (!pdfInstance) {
+      return
+    }
+    const next = Math.max(1, (pageNumber ?? 1) + 1)
+    if (next <= pdfInstance.numPages) {
+      ensurePageImage(next)
+    }
+  }, [ensurePageImage, pageNumber, pdfInstance])
+
+  useEffect(() => {
+    if (!containerSize.width || !containerSize.height) {
+      return
+    }
+    const signature = `${Math.round(containerSize.width)}x${Math.round(
+      containerSize.height
+    )}`
+    if (sizeSignatureRef.current !== signature) {
+      sizeSignatureRef.current = signature
+      setImageCache({})
+      if (pdfInstance) {
+        ensurePageImage(Math.max(1, pageNumber ?? 1), {
+          setActive: true,
+          force: true,
+        })
+      }
+    }
+  }, [
+    containerSize.height,
+    containerSize.width,
+    ensurePageImage,
+    pageNumber,
+    pdfInstance,
+  ])
 
   if (!file) {
     return (
@@ -101,6 +268,8 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
       </div>
     )
   }
+
+  const activeImage = imageCache[displayedPage]
 
   return (
     <div

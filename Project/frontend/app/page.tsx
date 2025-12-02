@@ -3,6 +3,15 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import dynamic from 'next/dynamic'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 
 // Dynamically import the PDFViewer to avoid SSR issues
 const PDFViewer = dynamic<{
@@ -75,6 +84,26 @@ export default function WelcomeSlidesPage() {
     pdfUrl: null,
   })
   const windowId = useMemo(() => crypto.randomUUID(), [])
+
+  // Gesture consent state (null = unanswered). persisted to localStorage.
+  const [gestureConsent, setGestureConsent] = useState<boolean | null>(null)
+  useEffect(() => {
+    try {
+      const v = localStorage.getItem('gestureConsent')
+      if (v !== null) setGestureConsent(v === 'true')
+    } catch {
+      /* ignore */
+    }
+  }, [])
+
+  const answerGestureConsent = useCallback((choice: boolean) => {
+    setGestureConsent(choice)
+    try {
+      localStorage.setItem('gestureConsent', choice ? 'true' : 'false')
+    } catch {
+      /* ignore */
+    }
+  }, [])
 
   const slideCount = SLIDES.length
   const clampIndex = useCallback(
@@ -380,7 +409,7 @@ export default function WelcomeSlidesPage() {
         <section className="relative w-full h-full bg-secondary-foreground text-background">
           <div className="absolute top-4 right-4 z-10">
             <button
-              className="px-4 py-2 bg-destructive text-background rounded hover:opacity-90 transition"
+              className="px-4 py-2 bg-destructive text-background rounded cursor-pointer hover:opacity-90 transition "
               onClick={exitPresentation}
             >
               Exit Presentation
@@ -412,18 +441,73 @@ export default function WelcomeSlidesPage() {
             {SLIDES.map((s) => (
               <article
                 key={s.id}
-                className="shrink-0 w-screen h-full flex flex-col justify-center items-center px-6"
+                className="shrink-0 w-screen h-full flex flex-col justify-center items-center px-6 pointer-events-none"
               >
-                <h2 className="text-3xl sm:text-5xl font-semibold mb-6 text-center">
-                  {s.title}
-                </h2>
-                <p className="text-lg sm:text-xl text-center">{s.body}</p>
+                {/* Welcome Slide - What is Swipe? */}
+                {s.id === 0 && (
+                  <div className="w-full max-w-4xl mx-auto pointer-events-auto px-4 sm:px-6">
+                    <Card className="shadow-lg">
+                      <CardHeader className="text-center">
+                        <CardTitle className="text-3xl sm:text-4xl lg:text-5xl">
+                          {s.title}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-4 sm:space-y-6">
+                        <p className="text-base sm:text-lg lg:text-xl leading-relaxed font-medium text-secondary-foreground">
+                          Swipe lets you present by just using your hands,
+                          making it fun and easy—almost like magic.
+                        </p>
+                        <p className="text-base sm:text-lg lg:text-xl leading-relaxed text-secondary-foreground/90">
+                          Swipe is a tool that lets you control your
+                          presentation using only your hands. Instead of
+                          clicking a mouse or pressing a button, you can wave
+                          your hand to go to the next slide, move back, zoom in,
+                          or look around a slide.
+                        </p>
+                        <p className="text-base sm:text-lg lg:text-xl leading-relaxed text-secondary-foreground/90">
+                          A camera watches your hand movements, and Swipe's
+                          smart computer model figures out what action you want
+                          to do. It also has a simple website where you can
+                          upload your slides and present easily.
+                        </p>
+                      </CardContent>
+                      <CardFooter className="flex justify-center">
+                        <Button
+                          onClick={next}
+                          size="lg"
+                          className="bg-primary text-primary-foreground hover:bg-primary-hover"
+                        >
+                          Begin!
+                        </Button>
+                      </CardFooter>
+                    </Card>
+                  </div>
+                )}
+
+                {s.id !== 0 && (
+                  <>
+                    <h2 className="text-3xl sm:text-5xl font-semibold mb-6 text-center">
+                      {s.title}
+                    </h2>
+                    <p className="text-lg sm:text-xl text-center">{s.body}</p>
+                  </>
+                )}
 
                 {/* PDF Upload Slide */}
                 {s.id === 1 && (
-                  <div className="mt-8 flex flex-col items-center gap-4 w-full max-w-2xl mx-auto">
+                  <div className="mt-8 flex flex-col items-center gap-4 w-full max-w-2xl mx-auto pointer-events-auto">
                     {!pdfFile ? (
-                      <label className="flex flex-col items-center justify-center w-full h-72 border-4 border-dashed rounded-lg cursor-pointer hover:border-blue-500">
+                      <label 
+                        className="flex flex-col items-center justify-center w-full h-72 border-4 border-dashed rounded-lg cursor-pointer hover:border-blue-500"
+                        onDragOver={(e) => e.preventDefault()} //new code
+                        onDrop={(e)=> {
+                          e.preventDefault();
+                          const files = e.dataTransfer.files;
+                          if (files && files[0]) {
+                            setPdfFile(files[0]); // handle dropped file
+                          }
+                        }}
+                      >
                         <span>Click to upload a PDF</span>
                         <input
                           ref={fileInputRef}
@@ -433,6 +517,7 @@ export default function WelcomeSlidesPage() {
                           onChange={(e) =>
                             setPdfFile(e.target.files?.[0] ?? null)
                           }
+                          //onDragOver={(e) =>{enableDropping} onDrop={enableDrop}//e.dataTransfer.setData('text/plain', 'item1')}
                         />
                       </label>
                     ) : (
@@ -448,7 +533,7 @@ export default function WelcomeSlidesPage() {
                           </div>
                           <button
                             onClick={deletePdf}
-                            className="absolute top-2 right-2 bg-destructive text-background px-2 py-1 rounded hover:opacity-90 transition"
+                            className="absolute top-2 right-2 bg-destructive text-background px-2 py-1 rounded cursor-pointer hover:opacity-90 transition "
                           >
                             Remove PDF
                           </button>
@@ -456,13 +541,13 @@ export default function WelcomeSlidesPage() {
                         <div className="flex gap-4 mt-4">
                           <button
                             onClick={() => handlePrev({ broadcast: false })}
-                            className="px-4 py-2 bg-primary text-background rounded hover:bg-primary-hover transition cursor-pointer"
+                            className="px-4 py-2 bg-primary text-background rounded cursor-pointer hover:bg-primary-hover transition"
                           >
                             Previous Page
                           </button>
                           <button
                             onClick={() => handleNext({ broadcast: false })}
-                            className="px-4 py-2 bg-primary text-background rounded hover:bg-primary-hover transition cursor-pointer"
+                            className="px-4 py-2 bg-primary text-background rounded cursor-pointer hover:bg-primary-hover transition"
                           >
                             Next Page
                           </button>
@@ -474,8 +559,8 @@ export default function WelcomeSlidesPage() {
 
                 {/* Gesture Slide */}
                 {s.id === 2 && (
-                  <div className="mt-10 flex flex-col items-center gap-6">
-                    <div className="w-full max-w-md h-80 bg-black rounded-lg overflow-hidden border shadow flex items-center justify-center">
+                  <div className=" flex flex-col items-center gap-4 pointer-events-auto">
+                    <div className="w-150 h-100 bg-black rounded-lg overflow-hidden border shadow flex items-center justify-center">
                       <video
                         ref={videoRef}
                         className="w-full h-full object-contain"
@@ -486,42 +571,18 @@ export default function WelcomeSlidesPage() {
                     <p className="text-center text-sm text-gray-500">
                       Make sure your hands are visible and well lit.
                     </p>
-                    <p className="text-center text-lg font-medium mt-4">
-                      Can we use your gestures to train our model to be more
-                      accurate?
-                    </p>
-                    <div className="flex gap-6 mt-2">
-                      <button
-                        className="px-6 py-2 rounded-lg bg-gray-500 text-white font-semibold hover:bg-gray-600 transition"
-                        onClick={() => {
-                          alert('Thanks for agreeing! Proceeding to next step.')
-                          next()
-                        }}
-                      >
-                        Yes
-                      </button>
-                      <button
-                        className="px-6 py-2 rounded-lg bg-gray-500 text-white font-semibold hover:bg-gray-600 transition"
-                        onClick={() => {
-                          alert('No problem! Proceeding to next step.')
-                          next()
-                        }}
-                      >
-                        No
-                      </button>
-                    </div>
-                    <button
-                      className="mt-4 text-sm underline text-gray-500 hover:text-gray-700"
-                      onClick={next}
-                    >
-                      Skip
-                    </button>
                   </div>
                 )}
 
                 {/* Begin Presentation Slide */}
                 {s.id === 3 && (
-                  <button onClick={startPresentation}>Begin</button>
+                  // <button onClick={startPresentation}>Begin</button>
+                  <button
+                    className="mt-8 px-6 py-2 rounded-lg bg-primary text-white font-semibold cursor-pointer hover:bg-primary-hover transition pointer-events-auto"
+                    onClick={startPresentation}
+                  >
+                    Begin
+                  </button>
                 )}
               </article>
             ))}
@@ -532,9 +593,9 @@ export default function WelcomeSlidesPage() {
           <button
             aria-label="Previous step"
             onClick={prev}
-            className="group absolute top-1/2 left-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
-                        rounded-full w-10 h-10 border bg-tertiary/50 border-tertiary/60 
-                        hover:bg-blue-500 cursor-pointer transition-colors"
+            className="group absolute z-50 top-1/2 left-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
+                      rounded-full w-10 h-10 border bg-tertiary/50 border-tertiary/60
+                      hover:bg-blue-500 transition-colors cursor-pointer pointer-events-auto"
           >
             <ChevronLeft className="w-5 h-5 text-secondary-foreground group-hover:text-white transition-colors" />
           </button>
@@ -543,14 +604,14 @@ export default function WelcomeSlidesPage() {
           <button
             aria-label="Next step"
             onClick={next}
-            disabled={index === 1 && !pdfFile} // disable if no PDF on slide 1
-            className={`group absolute top-1/2 right-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
-                        rounded-full w-10 h-10 border transition-colors
-                        ${
-                          index === 1 && !pdfFile
-                            ? 'bg-gray-200 cursor-not-allowed opacity-50 border-gray-300'
-                            : 'bg-tertiary/50 border-tertiary/60 hover:bg-blue-500 hover:text-white cursor-pointer'
-                        }`}
+            disabled={index === 1 && !pdfFile}
+            className={`group absolute z-50 top-1/2 right-3 -translate-y-1/2 hidden sm:flex items-center justify-center 
+                      rounded-full w-10 h-10 border transition-colors
+                      ${
+                        index === 1 && !pdfFile
+                          ? 'bg-gray-200 cursor-not-allowed opacity-50 border-gray-300 pointer-events-none'
+                          : 'bg-tertiary/50 border-tertiary/60 hover:bg-blue-500 hover:text-white cursor-pointer pointer-events-auto'
+                      }`}
           >
             <ChevronRight className="w-5 h-5 text-secondary-foreground group-hover:text-white transition-colors" />
           </button>
@@ -572,14 +633,43 @@ export default function WelcomeSlidesPage() {
                       isBlocked
                         ? 'w-2 h-2 bg-gray-300 cursor-not-allowed'
                         : isActive
-                        ? 'w-3 h-3 bg-gray-700'
-                        : 'w-2 h-2 bg-gray-400 hover:bg-gray-500'
+                        ? 'w-3 h-3 bg-gray-700 cursor-pointer'
+                        : 'w-2 h-2 bg-gray-400 hover:bg-gray-500 cursor-pointer'
                     }`}
                   />
                 )
               })}
             </div>
           </div>
+
+          {/* Gesture consent banner (cookie-style) */}
+          {index === 2 && gestureConsent === null && (
+            <div
+              className="fixed left-4 right-4 bottom-6 md:left-20 md:right-20 z-50 pointer-events-auto"
+              style={{ maxWidth: '1200px', margin: '0 auto' }}
+            >
+              <div className="bg-background border rounded-lg shadow-lg p-4 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="text-sm text-gray-700">
+                  Can we use your gestures to train our model to be more
+                  accurate?
+                </div>
+                <div className="flex gap-3">
+                  <button
+                    onClick={() => answerGestureConsent(true)}
+                    className="px-4 py-2 bg-primary text-white rounded cursor-pointer hover:bg-primary-hover transition"
+                  >
+                    Yes
+                  </button>
+                  <button
+                    onClick={() => answerGestureConsent(false)}
+                    className="px-4 py-2 border rounded cursor-pointer hover:bg-gray-100 transition"
+                  >
+                    No
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
         </section>
       )}
     </main>
