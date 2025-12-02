@@ -443,7 +443,17 @@ export default function WelcomeSlidesPage() {
                 {s.id === 1 && (
                   <div className="mt-8 flex flex-col items-center gap-4 w-full max-w-2xl mx-auto pointer-events-auto">
                     {!pdfFile ? (
-                      <label className="flex flex-col items-center justify-center w-full h-72 border-4 border-dashed rounded-lg cursor-pointer hover:border-blue-500">
+                      <label 
+                        className="flex flex-col items-center justify-center w-full h-72 border-4 border-dashed rounded-lg cursor-pointer hover:border-blue-500"
+                        onDragOver={(e) => e.preventDefault()} //new code
+                        onDrop={(e)=> {
+                          e.preventDefault();
+                          const files = e.dataTransfer.files;
+                          if (files && files[0]) {
+                            setPdfFile(files[0]); // handle dropped file
+                          }
+                        }}
+                      >
                         <span>Click to upload a PDF</span>
                         <input
                           ref={fileInputRef}
@@ -453,6 +463,7 @@ export default function WelcomeSlidesPage() {
                           onChange={(e) =>
                             setPdfFile(e.target.files?.[0] ?? null)
                           }
+                          //onDragOver={(e) =>{enableDropping} onDrop={enableDrop}//e.dataTransfer.setData('text/plain', 'item1')}
                         />
                       </label>
                     ) : (
