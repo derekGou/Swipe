@@ -10,11 +10,12 @@ export function extractKeypointsArmsOnly(
   const keypoints: number[] = [];
 
   // Extract arm pose landmarks (6 points * 3 coords = 18 features)
+  // IMPORTANT: Using visibility instead of z to match Python training data
   if (poseLandmarks && poseLandmarks.length > 0) {
     for (const idx of ARM_POSE_INDICES) {
       if (idx < poseLandmarks.length) {
         const landmark = poseLandmarks[idx];
-        keypoints.push(landmark.x, landmark.y, landmark.z);
+        keypoints.push(landmark.x, landmark.y, landmark.visibility || 0);
       } else {
         keypoints.push(0, 0, 0);
       }
