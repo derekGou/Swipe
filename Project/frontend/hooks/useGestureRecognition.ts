@@ -2,15 +2,22 @@
 
 import { useRef, useCallback, useState } from 'react';
 import * as tf from '@tensorflow/tfjs';
-import { CONFIG, GESTURES } from '@/lib/types';
+import { CONFIG, GESTURES, GESTURES_NAVIGATION, GESTURES_ZOOMED, ModelType } from '@/lib/types';
 import { calculateMotion, validateGestureMotion } from '@/lib/keypoints';
-import type { GestureResult, GestureStats } from '@/lib/types';
+import type { GestureResult, GestureStats, GestureConfig } from '@/lib/types';
 
 export function useGestureRecognition() {
-  const [model, setModel] = useState<tf.LayersModel | null>(null);
-  const [isModelLoaded, setIsModelLoaded] = useState(false);
+  // Dual model state
+  const [modelNavigation, setModelNavigation] = useState<tf.LayersModel | null>(null);
+  const [modelZoomed, setModelZoomed] = useState<tf.LayersModel | null>(null);
+  const [isNavigationLoaded, setIsNavigationLoaded] = useState(false);
+  const [isZoomedLoaded, setIsZoomedLoaded] = useState(false);
+  const [activeModelType, setActiveModelType] = useState<ModelType>(ModelType.NAVIGATION);
   const [gestureStats, setGestureStats] = useState<GestureStats>({});
   const [totalDetections, setTotalDetections] = useState(0);
+
+  // Computed property for backward compatibility
+  const isModelLoaded = isNavigationLoaded && isZoomedLoaded;
 
   const sequenceRef = useRef<number[][]>([]);
   const predictionsRef = useRef<number[]>([]);
@@ -19,28 +26,71 @@ export function useGestureRecognition() {
 
   const loadModel = useCallback(async () => {
     try {
-      console.log('Loading layers model from /models/model.json');
-      const loadedModel = await tf.loadLayersModel('/models/model.json');
-      setModel(loadedModel);
-      setIsModelLoaded(true);
-      console.log('✓ Layers model loaded successfully');
+      console.log('Loading dual gesture recognition models...');
 
-      // Initialize stats
+      // Load navigation model
+      console.log('  [1/2] Loading navigation model from /models/navigation/model.json');
+      const navModel = await tf.loadLayersModel('/models/navigation/model.json');
+      setModelNavigation(navModel);
+      setIsNavigationLoaded(true);
+      console.log('  ✓ Navigation model loaded (5 gestures)');
+
+      // Load zoomed model
+      console.log('  [2/2] Loading zoomed model from /models/zoomed/model.json');
+      const zoomedModel = await tf.loadLayersModel('/models/zoomed/model.json');
+      setModelZoomed(zoomedModel);
+      setIsZoomedLoaded(true);
+      console.log('  ✓ Zoomed model loaded (3 gestures)');
+
+      console.log('✓ Both models loaded successfully - dual-model system active');
+
+      // Initialize stats with all possible gestures
       const initialStats: GestureStats = {};
       GESTURES.forEach((g) => {
         initialStats[g.name] = 0;
       });
       setGestureStats(initialStats);
     } catch (error) {
-      console.error('Error loading model:', error);
-      throw new Error('Failed to load gesture recognition model');
+      console.error('Error loading models:', error);
+      throw new Error('Failed to load gesture recognition models');
     }
   }, []);
 
+  // Select appropriate model based on zoom state
+  const selectModel = useCallback(
+    (scale: number): { model: tf.LayersModel | null; gestures: GestureConfig[]; modelType: ModelType } => {
+      if (scale > CONFIG.ZOOM_THRESHOLD) {
+        return {
+          model: modelZoomed,
+          gestures: GESTURES_ZOOMED,
+          modelType: ModelType.ZOOMED,
+        };
+      } else {
+        return {
+          model: modelNavigation,
+          gestures: GESTURES_NAVIGATION,
+          modelType: ModelType.NAVIGATION,
+        };
+      }
+    },
+    [modelNavigation, modelZoomed]
+  );
+
   const processFrame = useCallback(
-    (keypoints: number[]): GestureResult | null => {
+    (keypoints: number[], scale: number = 1.0): GestureResult | null => {
+      // Select appropriate model based on scale
+      const { model, gestures, modelType } = selectModel(scale);
+
       if (!model || keypoints.length !== CONFIG.NUM_FEATURES) {
         return null;
+      }
+
+      // Track model switches and clear sequence buffer on switch
+      if (modelType !== activeModelType) {
+        console.log(`Switching to ${modelType} model (scale: ${scale.toFixed(2)})`);
+        setActiveModelType(modelType);
+        sequenceRef.current = [];
+        predictionsRef.current = [];
       }
 
       // Add keypoints to sequence
@@ -88,7 +138,7 @@ export function useGestureRecognition() {
 
       const predictedClass = predictionData.indexOf(Math.max(...Array.from(predictionData)));
       const confidence = predictionData[predictedClass];
-      const predictedGesture = GESTURES[predictedClass].name;
+      const predictedGesture = gestures[predictedClass].name;
 
       // Validate gesture motion
       const motionValid = validateGestureMotion(
@@ -129,7 +179,7 @@ export function useGestureRecognition() {
       const mostCommon = Number(
         Object.keys(counts).reduce((a, b) => (counts[Number(a)] > counts[Number(b)] ? a : b))
       );
-      let gestureName = GESTURES[mostCommon].name;
+      let gestureName = gestures[mostCommon].name;
 
       // Swap swipe directions because video is mirrored (do this AFTER smoothing)
       if (gestureName === 'swipe_left') {
@@ -163,7 +213,7 @@ export function useGestureRecognition() {
         motionInfo,
       };
     },
-    [model]
+    [selectModel, activeModelType]
   );
 
   const reset = useCallback(() => {

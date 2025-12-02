@@ -1,6 +1,7 @@
 """
-Real-time gesture recognition with MOTION DETECTION
-Only detects gestures when there's actual hand movement
+Real-time gesture recognition with MOTION DETECTION (NAVIGATION MODEL - DEFAULT)
+Tests: swipe_left, swipe_right, zoom, sixseven, none
+For zoomed model (pan, zoom, none), use recognize_gestures_zoomed.py
 """
 
 import cv2
@@ -11,7 +12,9 @@ from tensorflow.keras.models import load_model
 import os
 
 from config import (
-    GESTURES, SEQUENCE_LENGTH, BEST_MODEL_PATH, MODEL_PATH,
+    GESTURES_NAVIGATION as GESTURES, SEQUENCE_LENGTH,
+    BEST_MODEL_PATH_NAVIGATION as BEST_MODEL_PATH,
+    MODEL_PATH_NAVIGATION as MODEL_PATH,
     MIN_DETECTION_CONFIDENCE, MIN_TRACKING_CONFIDENCE,
     CONFIDENCE_THRESHOLD, SMOOTHING_WINDOW, GESTURE_COOLDOWN
 )

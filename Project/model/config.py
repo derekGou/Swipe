@@ -5,6 +5,10 @@ Configuration file for gesture recognition system
 # Gesture classes
 GESTURES = ['swipe_left', 'swipe_right', 'zoom', 'pan', 'sixseven', 'none']
 
+# Dual-model gesture classes
+GESTURES_NAVIGATION = ['swipe_left', 'swipe_right', 'zoom', 'sixseven', 'none']
+GESTURES_ZOOMED = ['pan', 'zoom', 'none']
+
 # Data collection parameters
 SEQUENCE_LENGTH = 15  # Number of frames per gesture sequence
 NUM_SEQUENCES = 50    # Number of sequences to collect per gesture
@@ -13,6 +17,8 @@ DATA_PATH = 'gesture_data'
 # Model parameters
 NUM_FEATURES = 144    # Features per frame (hands + arms only)
 NUM_CLASSES = len(GESTURES)
+NUM_CLASSES_NAVIGATION = len(GESTURES_NAVIGATION)
+NUM_CLASSES_ZOOMED = len(GESTURES_ZOOMED)
 LSTM_UNITS_1 = 64
 LSTM_UNITS_2 = 64
 DENSE_UNITS = 32
@@ -28,6 +34,12 @@ VALIDATION_SPLIT = 0.1
 # Model paths
 MODEL_PATH = 'models/gesture_model.h5'
 BEST_MODEL_PATH = 'models/gesture_model_best.h5'
+
+# Dual-model paths
+MODEL_PATH_NAVIGATION = 'models/gesture_model_navigation.h5'
+BEST_MODEL_PATH_NAVIGATION = 'models/gesture_model_navigation_best.h5'
+MODEL_PATH_ZOOMED = 'models/gesture_model_zoomed.h5'
+BEST_MODEL_PATH_ZOOMED = 'models/gesture_model_zoomed_best.h5'
 
 # MediaPipe parameters
 MIN_DETECTION_CONFIDENCE = 0.5

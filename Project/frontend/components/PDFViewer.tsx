@@ -11,6 +11,9 @@ interface PDFViewerProps {
   scrollable?: boolean
   pageNumber?: number
   onDocumentLoad?: (numPages: number) => void
+  scale?: number
+  panX?: number
+  panY?: number
 }
 
 const PDFViewer: React.FC<PDFViewerProps> = ({
@@ -18,10 +21,18 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
   scrollable = false,
   pageNumber = 1,
   onDocumentLoad,
+  scale: externalScale,
+  panX: externalPanX,
+  panY: externalPanY,
 }) => {
-  const [scale, setScale] = useState<number>(1.0)
-  const [panX, setPanX] = useState(0)
-  const [panY, setPanY] = useState(0)
+  const [internalScale] = useState<number>(1.0)
+  const [internalPanX] = useState(0)
+  const [internalPanY] = useState(0)
+
+  // Use external props if provided, otherwise use internal state
+  const scale = externalScale ?? internalScale
+  const panX = externalPanX ?? internalPanX
+  const panY = externalPanY ?? internalPanY
   const [pageDimensions, setPageDimensions] = useState<{
     width: number
     height: number
@@ -106,7 +117,8 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
       <div
         style={{
           transform: `translate(${panX}px, ${panY}px) scale(${scale})`,
-          transformOrigin: 'top left',
+          transformOrigin: 'center center',
+          transition: 'transform 0.3s ease-out',
         }}
       >
         <Document file={file} onLoadSuccess={onDocumentLoadSuccess}>

@@ -14,9 +14,10 @@ import type { GestureResult } from '@/lib/types';
 
 interface GestureCameraProps {
   onGesture?: (gesture: string) => void;
+  currentScale?: number;
 }
 
-export default function GestureCamera({ onGesture }: GestureCameraProps) {
+export default function GestureCamera({ onGesture, currentScale = 1.0 }: GestureCameraProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [handLandmarker, setHandLandmarker] = useState<HandLandmarker | null>(null);
@@ -212,8 +213,8 @@ export default function GestureCamera({ onGesture }: GestureCameraProps) {
 
       const keypoints = extractKeypointsArmsOnly(poseLandmarks, leftHand, rightHand);
 
-      // Process frame with layers model
-      const gestureResult = processFrame(keypoints);
+      // Process frame with layers model (pass current scale for model selection)
+      const gestureResult = processFrame(keypoints, currentScale);
       if (gestureResult) {
         if (gestureResult.isNew) {
           console.log(
@@ -243,7 +244,7 @@ export default function GestureCamera({ onGesture }: GestureCameraProps) {
 
       animationFrameRef.current = requestAnimationFrame(processVideoFrame);
     },
-    [handLandmarker, poseLandmarker, isModelLoaded, processFrame, onGesture]
+    [handLandmarker, poseLandmarker, isModelLoaded, processFrame, onGesture, currentScale]
   );
 
   useEffect(() => {

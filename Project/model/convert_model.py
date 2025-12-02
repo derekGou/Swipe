@@ -53,18 +53,23 @@ def find_most_recent_model():
     return all_models[0][0]
 
 
-def convert_model():
-    """Complete conversion pipeline"""
+def convert_single_model(h5_path, output_dir, num_classes=6):
+    """
+    Convert a single H5 model to TensorFlow.js format
 
-    # Find the most recent model
-    h5_path = find_most_recent_model()
+    Args:
+        h5_path: Path to .h5 model file
+        output_dir: Directory to save converted model
+        num_classes: Number of output classes (5 for navigation, 3 for zoomed, 6 for legacy)
 
-    if h5_path is None:
-        print("✗ Error: No model found in models/ directory")
-        print("Please train a model first using train_model_safe.py")
+    Returns:
+        bool: True if conversion successful
+    """
+    if not os.path.exists(h5_path):
+        print(f"✗ Error: Model not found at {h5_path}")
         return False
 
-    output_path = '../frontend/public/models'
+    output_path = output_dir
 
     print("=" * 70)
     print("GESTURE RECOGNITION MODEL CONVERSION")
@@ -96,13 +101,13 @@ def convert_model():
     # Dense layers
     x = keras.layers.Dense(32, activation='relu', name='dense')(x)
     x = keras.layers.Dropout(0.2, name='dropout_2')(x)
-    outputs = keras.layers.Dense(6, activation='softmax', name='dense_1')(x)  # 6 gestures
+    outputs = keras.layers.Dense(num_classes, activation='softmax', name='dense_1')(x)
 
     new_model = keras.Model(inputs=inputs, outputs=outputs, name='gesture_model')
 
     # Load weights from the H5 file
     new_model.load_weights(h5_path)
-    print("✓ Model architecture rebuilt and weights loaded")
+    print(f"✓ Model architecture rebuilt ({num_classes} classes) and weights loaded")
 
     # Step 3: Convert to TensorFlow.js
     print("\n[3/5] Converting to TensorFlow.js...")
@@ -220,9 +225,106 @@ def convert_model():
     return True
 
 
+def convert_dual_models():
+    """
+    Convert both navigation and zoomed models to TensorFlow.js format
+    This is the main function for dual-model deployment
+    """
+    models_dir = 'models'
+
+    # Model configurations
+    models_config = [
+        {
+            'name': 'Navigation',
+            'h5_path': os.path.join(models_dir, 'gesture_model_navigation_best.h5'),
+            'output_path': '../frontend/public/models/navigation',
+            'num_classes': 5,
+        },
+        {
+            'name': 'Zoomed',
+            'h5_path': os.path.join(models_dir, 'gesture_model_zoomed_best.h5'),
+            'output_path': '../frontend/public/models/zoomed',
+            'num_classes': 3,
+        },
+    ]
+
+    print("\n" + "=" * 70)
+    print("DUAL-MODEL CONVERSION FOR GESTURE RECOGNITION")
+    print("=" * 70)
+    print("\nConverting both navigation and zoomed models...")
+    print()
+
+    results = {}
+    for config in models_config:
+        print(f"\n{'='*70}")
+        print(f"Converting {config['name']} Model")
+        print(f"{'='*70}")
+
+        if not os.path.exists(config['h5_path']):
+            print(f"✗ Warning: {config['name']} model not found at {config['h5_path']}")
+            print(f"  Skipping {config['name']} model conversion...")
+            results[config['name']] = False
+            continue
+
+        success = convert_single_model(
+            h5_path=config['h5_path'],
+            output_dir=config['output_path'],
+            num_classes=config['num_classes']
+        )
+        results[config['name']] = success
+
+    # Summary
+    print("\n" + "=" * 70)
+    print("DUAL-MODEL CONVERSION SUMMARY")
+    print("=" * 70)
+
+    all_successful = all(results.values())
+
+    for model_name, success in results.items():
+        status = "✓ SUCCESS" if success else "✗ FAILED"
+        print(f"{model_name} Model: {status}")
+
+    if all_successful:
+        print("\n✓ All models converted successfully!")
+        print("\nOutput directories:")
+        print("  - Navigation model: frontend/public/models/navigation/")
+        print("  - Zoomed model: frontend/public/models/zoomed/")
+        print("\nThe frontend can now load both models for context-aware gesture recognition!")
+    else:
+        print("\n⚠ Some models failed to convert. Check the output above for details.")
+
+    print("=" * 70)
+
+    return all_successful
+
+
+def convert_model():
+    """
+    Legacy function - converts most recent model to default location
+    Kept for backward compatibility
+    """
+    # Find the most recent model
+    h5_path = find_most_recent_model()
+
+    if h5_path is None:
+        print("✗ Error: No model found in models/ directory")
+        print("Please train a model first using train_model_safe.py")
+        return False
+
+    return convert_single_model(h5_path, '../frontend/public/models', num_classes=6)
+
+
 if __name__ == '__main__':
     try:
-        success = convert_model()
+        # Check if user wants dual model conversion
+        if len(sys.argv) > 1 and sys.argv[1] == '--dual':
+            success = convert_dual_models()
+        else:
+            # Default: try dual model conversion, fall back to legacy if needed
+            print("Attempting dual-model conversion...")
+            print("(Use --dual flag to force dual-model mode, or run without flags for legacy mode)\n")
+            success = convert_dual_models()
+
         sys.exit(0 if success else 1)
     except Exception as e:
         print(f"\n✗ Error: {e}")
