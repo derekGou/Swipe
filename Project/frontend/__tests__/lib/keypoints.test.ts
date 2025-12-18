@@ -46,7 +46,7 @@ describe('extractKeypointsArmsOnly', () => {
 
   it('should use visibility for pose landmarks, not z coordinate', () => {
     // ARRANGE: Create pose landmarks with high z but specific visibility
-    const poseLandmarks: NormalizedLandmark[] = Array.from({ length: 33 }, (_, i) => ({
+    const poseLandmarks: NormalizedLandmark[] = Array.from({ length: 33 }, () => ({
       x: 0.5,
       y: 0.5,
       z: 999.0, // Should NOT be used
