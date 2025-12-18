@@ -5,7 +5,6 @@ import {
   HandLandmarker,
   PoseLandmarker,
   FilesetResolver,
-  DrawingUtils,
 } from '@mediapipe/tasks-vision';
 import { useGestureRecognition } from '@/hooks/useGestureRecognition';
 import { extractKeypointsArmsOnly } from '@/lib/keypoints';
@@ -162,37 +161,6 @@ export default function GestureCamera({ onGesture, currentScale = 1.0 }: Gesture
       // Process with MediaPipe
       const handResults = handLandmarker.detectForVideo(videoRef.current, timestamp);
       const poseResults = poseLandmarker.detectForVideo(videoRef.current, timestamp);
-
-      // Draw landmarks
-      const drawingUtils = new DrawingUtils(ctx);
-
-      // Draw pose landmarks
-      if (poseResults.landmarks && poseResults.landmarks.length > 0) {
-        for (const landmarks of poseResults.landmarks) {
-          drawingUtils.drawLandmarks(landmarks, {
-            radius: 2,
-            color: '#00FF00',
-          });
-          drawingUtils.drawConnectors(landmarks, PoseLandmarker.POSE_CONNECTIONS, {
-            color: '#00FF00',
-            lineWidth: 2,
-          });
-        }
-      }
-
-      // Draw hand landmarks
-      if (handResults.landmarks && handResults.landmarks.length > 0) {
-        for (const landmarks of handResults.landmarks) {
-          drawingUtils.drawLandmarks(landmarks, {
-            radius: 3,
-            color: '#FF0000',
-          });
-          drawingUtils.drawConnectors(landmarks, HandLandmarker.HAND_CONNECTIONS, {
-            color: '#FF0000',
-            lineWidth: 2,
-          });
-        }
-      }
 
       // Check if user is in frame (either pose or hands detected)
       const userDetected =
