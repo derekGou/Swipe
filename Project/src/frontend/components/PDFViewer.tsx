@@ -53,6 +53,17 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
   const renderTaskRef = useRef<RenderTask | null>(null)
   const loadingPagesRef = useRef<Set<number>>(new Set())
   const sizeSignatureRef = useRef<string>('')
+  const imageCacheRef = useRef<Record<number, string>>({})
+  const onDocumentLoadRef = useRef(onDocumentLoad)
+
+  // Keep refs in sync
+  useEffect(() => {
+    imageCacheRef.current = imageCache
+  }, [imageCache])
+
+  useEffect(() => {
+    onDocumentLoadRef.current = onDocumentLoad
+  }, [onDocumentLoad])
 
   useEffect(() => {
     const node = containerRef.current
@@ -60,18 +71,37 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
       return
     }
 
+    let timeoutId: NodeJS.Timeout
+    let lastWidth = 0
+    let lastHeight = 0
+
     const updateSize = () => {
-      setContainerSize({
-        width: node.clientWidth,
-        height: node.clientHeight,
-      })
+      clearTimeout(timeoutId)
+      timeoutId = setTimeout(() => {
+        // Round to nearest 10 pixels to prevent tiny fluctuations
+        const newWidth = Math.round(node.clientWidth / 10) * 10
+        const newHeight = Math.round(node.clientHeight / 10) * 10
+
+        // Only update if change is significant (more than 10px)
+        if (Math.abs(newWidth - lastWidth) >= 10 || Math.abs(newHeight - lastHeight) >= 10) {
+          lastWidth = newWidth
+          lastHeight = newHeight
+          setContainerSize({
+            width: newWidth,
+            height: newHeight,
+          })
+        }
+      }, 200)
     }
 
     const resizeObserver = new ResizeObserver(updateSize)
     resizeObserver.observe(node)
     updateSize()
 
-    return () => resizeObserver.disconnect()
+    return () => {
+      clearTimeout(timeoutId)
+      resizeObserver.disconnect()
+    }
   }, [])
 
   useEffect(() => {
@@ -99,7 +129,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
         const doc = await loadingTask.promise
         if (!cancelled) {
           setPdfInstance(doc)
-          onDocumentLoad?.(doc.numPages)
+          onDocumentLoadRef.current?.(doc.numPages)
           setImageCache({})
           setDisplayedPage(Math.max(1, pageNumber ?? 1))
         }
@@ -115,7 +145,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
       renderTaskRef.current?.cancel()
       pdfTaskRef.current?.destroy()
     }
-  }, [file, onDocumentLoad, pageNumber])
+  }, [file])
 
   const ensurePageImage = useCallback(
     async (
@@ -132,7 +162,8 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
       ) {
         return
       }
-      if (!force && imageCache[pageNum]) {
+      // Use ref to check cache without including in dependencies
+      if (!force && imageCacheRef.current[pageNum]) {
         if (setActive) {
           setDisplayedPage(pageNum)
         }
@@ -174,7 +205,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
         loadingPagesRef.current.delete(pageNum)
       }
     },
-    [containerSize.height, containerSize.width, imageCache, pdfInstance]
+    [containerSize.height, containerSize.width, pdfInstance]
   )
 
   useEffect(() => {
@@ -182,12 +213,12 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
       return
     }
     const target = Math.max(1, pageNumber ?? 1)
-    if (imageCache[target]) {
+    if (imageCacheRef.current[target]) {
       setDisplayedPage(target)
     } else {
       ensurePageImage(target, { setActive: true })
     }
-  }, [ensurePageImage, imageCache, pageNumber, pdfInstance])
+  }, [ensurePageImage, pageNumber, pdfInstance])
 
   useEffect(() => {
     if (!pdfInstance) {
@@ -250,7 +281,6 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
         style={{
           transform: `translate(${panX}px, ${panY}px) scale(${scale})`,
           transformOrigin: 'center center',
-          transition: 'transform 0.3s ease-out',
         }}
       >
         {activeImage ? (
@@ -262,6 +292,9 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
               display: 'block',
               maxWidth: '100%',
               maxHeight: '100%',
+              imageRendering: 'crisp-edges',
+              backfaceVisibility: 'hidden',
+              transform: 'translateZ(0)',
             }}
           />
         ) : (
