@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { pdfjs } from 'react-pdf'
 import type {
   PDFDocumentProxy,
@@ -38,10 +38,6 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
   const scale = externalScale ?? internalScale
   const panX = externalPanX ?? internalPanX
   const panY = externalPanY ?? internalPanY
-  const [pageDimensions, setPageDimensions] = useState<{
-    width: number
-    height: number
-  } | null>(null)
   const [containerSize, setContainerSize] = useState({
     width: 0,
     height: 0,
@@ -51,7 +47,6 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
   const [displayedPage, setDisplayedPage] = useState(
     Math.max(1, pageNumber ?? 1)
   )
-  const [isRendering, setIsRendering] = useState(false)
 
   const containerRef = useRef<HTMLDivElement>(null)
   const pdfTaskRef = useRef<PDFDocumentLoadingTask | null>(null)
@@ -120,26 +115,7 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
       renderTaskRef.current?.cancel()
       pdfTaskRef.current?.destroy()
     }
-  }, [file, onDocumentLoad])
-
-  const effectiveWidthLimit =
-    containerSize.width > 0 ? containerSize.width : 1000
-  const effectiveHeightLimit =
-    containerSize.height > 0 ? containerSize.height : 600
-
-  const targetViewport = useMemo(() => {
-    if (!pageDimensions) {
-      return { width: effectiveWidthLimit, height: effectiveHeightLimit }
-    }
-    const widthScale = effectiveWidthLimit / pageDimensions.width
-    const heightScale = effectiveHeightLimit / pageDimensions.height
-    const fitScale = Math.min(widthScale, heightScale)
-    return {
-      width: pageDimensions.width * fitScale,
-      height: pageDimensions.height * fitScale,
-      scale: fitScale,
-    }
-  }, [pageDimensions, effectiveWidthLimit, effectiveHeightLimit])
+  }, [file, onDocumentLoad, pageNumber])
 
   const ensurePageImage = useCallback(
     async (
@@ -159,7 +135,6 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
       if (!force && imageCache[pageNum]) {
         if (setActive) {
           setDisplayedPage(pageNum)
-          setIsRendering(false)
         }
         return
       }
@@ -167,15 +142,8 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
         return
       }
       loadingPagesRef.current.add(pageNum)
-      if (setActive) {
-        setIsRendering(true)
-      }
       try {
         const page = await pdfInstance.getPage(pageNum)
-        setPageDimensions({
-          width: page.view[2],
-          height: page.view[3],
-        })
         const widthScale = containerSize.width / page.view[2]
         const heightScale = containerSize.height / page.view[3]
         const scaleValue = Math.min(widthScale, heightScale) || 1
@@ -199,13 +167,9 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
         setImageCache((prev) => ({ ...prev, [pageNum]: dataUrl }))
         if (setActive) {
           setDisplayedPage(pageNum)
-          setIsRendering(false)
         }
       } catch (err) {
         console.warn('Failed to render page', err)
-        if (setActive) {
-          setIsRendering(false)
-        }
       } finally {
         loadingPagesRef.current.delete(pageNum)
       }
@@ -220,7 +184,6 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
     const target = Math.max(1, pageNumber ?? 1)
     if (imageCache[target]) {
       setDisplayedPage(target)
-      setIsRendering(false)
     } else {
       ensurePageImage(target, { setActive: true })
     }
@@ -290,15 +253,20 @@ const PDFViewer: React.FC<PDFViewerProps> = ({
           transition: 'transform 0.3s ease-out',
         }}
       >
-        <Document file={file} onLoadSuccess={onDocumentLoadSuccess}>
-          <Page
-            pageNumber={resolvedPage}
-            width={pageWidth}
-            onLoadSuccess={handlePageLoadSuccess}
-            renderTextLayer={false}
-            renderAnnotationLayer={false}
+        {activeImage ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={activeImage}
+            alt={`Page ${displayedPage}`}
+            style={{
+              display: 'block',
+              maxWidth: '100%',
+              maxHeight: '100%',
+            }}
           />
-        </Document>
+        ) : (
+          <div className="text-sm text-muted-foreground">Loading page...</div>
+        )}
       </div>
     </div>
   )

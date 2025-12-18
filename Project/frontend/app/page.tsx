@@ -6,7 +6,6 @@ import dynamic from 'next/dynamic'
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
   CardHeader,
   CardTitle,
@@ -465,7 +464,7 @@ export default function WelcomeSlidesPage() {
                           or look around a slide.
                         </p>
                         <p className="text-base sm:text-lg lg:text-xl leading-relaxed text-secondary-foreground/90">
-                          A camera watches your hand movements, and Swipe's
+                          A camera watches your hand movements, and Swipe&apos;s
                           smart computer model figures out what action you want
                           to do. It also has a simple website where you can
                           upload your slides and present easily.
