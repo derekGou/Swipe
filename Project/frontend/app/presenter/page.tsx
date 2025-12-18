@@ -163,7 +163,7 @@ export default function PresenterPage() {
           break
       }
     },
-    [goToPage, handleZoomIn, handleZoomOut, handlePan, resetZoomAndPan, scale]
+    [goToPage, handleZoomIn, handleZoomOut, handlePan, resetZoomAndPan]
   )
 
   useEffect(() => {

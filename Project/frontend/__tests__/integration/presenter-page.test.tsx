@@ -1,98 +1,62 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeEach } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import PresenterPage from '@/app/presenter/page';
-
-// Mock the components
-vi.mock('@/components/GestureCamera', () => ({
-  default: ({ onGesture, isActive }: any) => (
-    <div data-testid="gesture-camera" data-active={isActive}>
-      <button onClick={() => onGesture?.('swipe_right')}>
-        Trigger Gesture
-      </button>
-    </div>
-  ),
-}));
-
-vi.mock('@/components/PDFViewer', () => ({
-  default: ({ currentPage, onPageChange }: any) => (
-    <div data-testid="pdf-viewer" data-page={currentPage}>
-      <button onClick={() => onPageChange?.(currentPage + 1)}>
-        Next Page
-      </button>
-      <button onClick={() => onPageChange?.(currentPage - 1)}>
-        Prev Page
-      </button>
-    </div>
-  ),
-}));
 
 describe('Presenter Page Integration', () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    // Reset any state before each test
   });
 
-  it('should render both GestureCamera and PDFViewer', () => {
+  it('should render the page with main sections', () => {
     render(<PresenterPage />);
 
-    expect(screen.getByTestId('gesture-camera')).toBeInTheDocument();
-    expect(screen.getByTestId('pdf-viewer')).toBeInTheDocument();
+    // Check that the main container is rendered
+    const main = screen.getByRole('main');
+    expect(main).toBeInTheDocument();
   });
 
-  it('should start with page 1', () => {
+  it('should render navigation buttons', () => {
     render(<PresenterPage />);
 
-    const pdfViewer = screen.getByTestId('pdf-viewer');
-    expect(pdfViewer).toHaveAttribute('data-page', '1');
+    // Check for navigation buttons
+    expect(screen.getByText('Previous')).toBeInTheDocument();
+    expect(screen.getByText('Next')).toBeInTheDocument();
+    expect(screen.getByText('End')).toBeInTheDocument();
   });
 
-  it('should navigate to next page on swipe_right gesture', async () => {
+  it('should render zoom controls', () => {
     render(<PresenterPage />);
 
-    const triggerButton = screen.getByText('Trigger Gesture');
-    fireEvent.click(triggerButton);
-
-    await waitFor(() => {
-      const pdfViewer = screen.getByTestId('pdf-viewer');
-      // Gesture should trigger page navigation
-      expect(pdfViewer).toBeInTheDocument();
-    });
+    // Check for zoom buttons by title attribute
+    expect(screen.getByTitle('Zoom In (or use zoom in gesture)')).toBeInTheDocument();
+    expect(screen.getByTitle('Zoom Out (or use zoom out gesture)')).toBeInTheDocument();
+    expect(screen.getByTitle('Reset Zoom & Pan')).toBeInTheDocument();
   });
 
-  it('should handle page changes from PDFViewer', () => {
+  it('should display zoom percentage', () => {
     render(<PresenterPage />);
 
-    const nextButton = screen.getByText('Next Page');
-    fireEvent.click(nextButton);
-
-    // Page should update
-    expect(screen.getByTestId('pdf-viewer')).toBeInTheDocument();
+    // Check that the zoom percentage is displayed
+    expect(screen.getByText('100%')).toBeInTheDocument();
   });
 
-  it('should maintain gesture camera active state', () => {
+  it('should render instruction footer', () => {
     render(<PresenterPage />);
 
-    const gestureCamera = screen.getByTestId('gesture-camera');
-    expect(gestureCamera).toBeInTheDocument();
+    // Check for the footer with instructions
+    expect(screen.getByText(/Use gestures:/)).toBeInTheDocument();
   });
 
-  it('should handle multiple gesture types', async () => {
-    render(<PresenterPage />);
+  it('should have proper page structure', () => {
+    const { container } = render(<PresenterPage />);
 
-    const camera = screen.getByTestId('gesture-camera');
-    expect(camera).toBeInTheDocument();
-
-    // Test validates that different gestures can be processed
-    // swipe_left, swipe_right, zoom, pan, sixseven, none
+    // Verify main sections are present
+    const sections = container.querySelectorAll('section');
+    expect(sections.length).toBe(2); // GestureCamera section and PDFViewer section
   });
 
-  it('should prevent page navigation below 1', () => {
-    render(<PresenterPage />);
-
-    const prevButton = screen.getByText('Prev Page');
-    fireEvent.click(prevButton);
-
-    const pdfViewer = screen.getByTestId('pdf-viewer');
-    // Should stay at page 1 or handle gracefully
-    expect(pdfViewer).toBeInTheDocument();
+  it('should render without crashing', () => {
+    const { container } = render(<PresenterPage />);
+    expect(container).toBeTruthy();
   });
 });

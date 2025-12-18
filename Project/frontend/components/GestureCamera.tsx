@@ -25,7 +25,9 @@ export default function GestureCamera({ onGesture, currentScale = 1.0 }: Gesture
   const [isInitialized, setIsInitialized] = useState(false);
   const [currentResult, setCurrentResult] = useState<GestureResult | null>(null);
   const [confidenceThreshold] = useState(CONFIG.CONFIDENCE_THRESHOLD);
-  const [motionThreshold] = useState(CONFIG.MOTION_THRESHOLD);
+  const motionThreshold = currentScale > CONFIG.ZOOM_THRESHOLD
+    ? CONFIG.MOTION_THRESHOLD_ZOOMED
+    : CONFIG.MOTION_THRESHOLD_NAVIGATION;
   const [initStatus, setInitStatus] = useState<string>('Initializing...');
   const [isInFrame, setIsInFrame] = useState<boolean>(true);
   const lastActionGestureRef = useRef<string | null>(null);
@@ -91,16 +93,18 @@ export default function GestureCamera({ onGesture, currentScale = 1.0 }: Gesture
   }, [loadModel]);
 
   useEffect(() => {
+    const video = videoRef.current;
+
     const startCamera = async () => {
-      if (!videoRef.current) return;
+      if (!video) return;
 
       try {
         setInitStatus('Starting camera...');
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { width: 1280, height: 720, facingMode: 'user' },
         });
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
+        video.srcObject = stream;
+        await video.play();
         setIsInitialized(true);
         setInitStatus('Camera ready');
         console.log('Camera started');
@@ -116,8 +120,8 @@ export default function GestureCamera({ onGesture, currentScale = 1.0 }: Gesture
     startCamera();
 
     return () => {
-      if (videoRef.current?.srcObject) {
-        const tracks = (videoRef.current.srcObject as MediaStream).getTracks();
+      if (video?.srcObject) {
+        const tracks = (video.srcObject as MediaStream).getTracks();
         tracks.forEach((track) => track.stop());
       }
       if (labelTimeoutRef.current) {
