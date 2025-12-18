@@ -13,10 +13,19 @@ vi.mock('@tensorflow/tfjs', async () => {
   };
 });
 
+interface MockTensor {
+  dataSync: () => Float32Array;
+  dispose: () => void;
+}
+
+interface MockModel {
+  predict: (input: unknown) => MockTensor;
+}
+
 describe('useGestureRecognition', () => {
-  let mockNavModel: any;
-  let mockZoomedModel: any;
-  let mockTensor: any;
+  let mockNavModel: MockModel;
+  let mockZoomedModel: MockModel;
+  let mockTensor: MockTensor;
 
   beforeEach(() => {
     // Create mock prediction tensor
@@ -39,13 +48,13 @@ describe('useGestureRecognition', () => {
 
     // Setup mock loadLayersModel
     vi.mocked(tf.loadLayersModel)
-      .mockResolvedValueOnce(mockNavModel as any)
-      .mockResolvedValueOnce(mockZoomedModel as any);
+      .mockResolvedValueOnce(mockNavModel as unknown as tf.LayersModel)
+      .mockResolvedValueOnce(mockZoomedModel as unknown as tf.LayersModel);
 
     // Setup mock tensor3d
     vi.mocked(tf.tensor3d).mockReturnValue({
       dispose: vi.fn(),
-    } as any);
+    } as unknown as tf.Tensor3D);
   });
 
   afterEach(() => {
