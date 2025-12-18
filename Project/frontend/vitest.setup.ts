@@ -42,12 +42,12 @@ global.BroadcastChannel = class BroadcastChannel {
     this.name = name;
   }
 
-  postMessage(_message: any) {}
+  postMessage() {}
   close() {}
   addEventListener() {}
   removeEventListener() {}
   dispatchEvent() { return true; }
-} as any;
+} as unknown as typeof BroadcastChannel;
 
 // Mock MediaDevices
 Object.defineProperty(global.navigator, 'mediaDevices', {
@@ -56,7 +56,7 @@ Object.defineProperty(global.navigator, 'mediaDevices', {
       getTracks: () => [],
       getVideoTracks: () => [],
       getAudioTracks: () => [],
-    } as any)),
+    } as unknown as MediaStream)),
   },
   writable: true,
   configurable: true,
@@ -105,7 +105,7 @@ HTMLCanvasElement.prototype.getContext = vi.fn(() => ({
   fill: vi.fn(),
   arc: vi.fn(),
   rect: vi.fn(),
-})) as any;
+})) as unknown as typeof HTMLCanvasElement.prototype.getContext;
 
 // Mock IntersectionObserver
 global.IntersectionObserver = class IntersectionObserver {
@@ -114,7 +114,7 @@ global.IntersectionObserver = class IntersectionObserver {
   observe() {}
   takeRecords() { return []; }
   unobserve() {}
-} as any;
+} as unknown as typeof IntersectionObserver;
 
 // Mock ResizeObserver
 global.ResizeObserver = class ResizeObserver {
@@ -122,7 +122,7 @@ global.ResizeObserver = class ResizeObserver {
   disconnect() {}
   observe() {}
   unobserve() {}
-} as any;
+} as unknown as typeof ResizeObserver;
 
 // Mock requestAnimationFrame
 global.requestAnimationFrame = vi.fn((callback: FrameRequestCallback) => {
@@ -134,10 +134,10 @@ global.cancelAnimationFrame = vi.fn();
 
 // Mock Worker
 global.Worker = class Worker {
-  constructor(_url: string | URL) {}
+  constructor() {}
   postMessage() {}
   terminate() {}
   addEventListener() {}
   removeEventListener() {}
   dispatchEvent() { return true; }
-} as any;
+} as unknown as typeof Worker;
