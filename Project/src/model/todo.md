@@ -1,0 +1,1 @@
+should the camera like zoom as the user steps further back like dynamic zooming so it can recognize gthe hands better in training and recognition??

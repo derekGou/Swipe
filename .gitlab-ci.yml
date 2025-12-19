@@ -1,0 +1,277 @@
+# GitLab CI/CD Pipeline for Gesture Recognition Presentation System
+# Stages: lint, type-check, build, test, security
+
+stages:
+  - install
+  - lint
+  - type-check
+  - build
+  - test
+  - security
+  - deploy
+
+# Default settings for all jobs
+default:
+  image: node:20-alpine
+
+# Cache node_modules to speed up builds
+cache:
+  key:
+    files:
+      - frontend/package-lock.json
+  paths:
+    - frontend/node_modules/
+
+# ==================== INSTALL STAGE ====================
+
+install:frontend:
+  stage: install
+  script:
+    - cd frontend
+    - npm ci
+  artifacts:
+    paths:
+      - frontend/node_modules/
+    expire_in: 1 hour
+
+# ==================== LINT STAGE ====================
+
+lint:frontend:
+  stage: lint
+  dependencies:
+    - install:frontend
+  script:
+    - cd frontend
+    - npm run lint
+  allow_failure: false
+
+# ==================== TYPE CHECK STAGE ====================
+
+typecheck:frontend:
+  stage: type-check
+  dependencies:
+    - install:frontend
+  script:
+    - cd frontend
+    - npx tsc --noEmit
+  allow_failure: false
+
+# ==================== BUILD STAGE ====================
+
+build:frontend:
+  stage: build
+  dependencies:
+    - install:frontend
+  script:
+    - cd frontend
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/.next/
+    expire_in: 1 week
+  only:
+    - main
+    - merge_requests
+
+# ==================== TEST STAGE ====================
+
+test:frontend-unit:
+  stage: test
+  image: node:20
+  dependencies:
+    - install:frontend
+  script:
+    - cd frontend
+    - npm run test:coverage
+  coverage: '/All files[^|]*\|[^|]*\s+([\d\.]+)/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: frontend/coverage/cobertura-coverage.xml
+    paths:
+      - tests/coverage/frontend/
+    expire_in: 30 days
+
+test:python-model:
+  stage: test
+  image: python:3.11
+  before_script:
+    - cd model
+    - pip install -r requirements.txt
+    - pip install pytest pytest-cov pytest-mock
+  script:
+    - pytest --cov=. --cov-report=html:../tests/coverage/python --cov-report=term --cov-report=xml:../tests/coverage/python/coverage.xml -v ../tests/python/
+  coverage: '/TOTAL.*\s+(\d+)%/'
+  artifacts:
+    when: always
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: tests/coverage/python/coverage.xml
+    paths:
+      - tests/coverage/python/
+    expire_in: 30 days
+  allow_failure: false
+
+# ==================== SECURITY STAGE (BONUS) ====================
+
+security:dependency-scan:
+  stage: security
+  script:
+    - cd frontend
+    - npm audit --audit-level=moderate
+  allow_failure: true
+  only:
+    - main
+    - merge_requests
+
+security:outdated-packages:
+  stage: security
+  script:
+    - cd frontend
+    - npm outdated || true
+  allow_failure: true
+  only:
+    - schedules  # Run on scheduled pipelines
+
+# ==================== BUNDLE SIZE CHECK (BONUS) ====================
+
+bundle-size:check:
+  stage: test
+  dependencies:
+    - build:frontend
+  script:
+    - cd frontend
+    - |
+      echo "Checking bundle sizes..."
+      du -sh .next/static/* || true
+      # Fail if .next folder is larger than 10MB (adjust as needed)
+      MAX_SIZE=10240  # 10MB in KB
+      ACTUAL_SIZE=$(du -sk .next | cut -f1)
+      if [ $ACTUAL_SIZE -gt $MAX_SIZE ]; then
+        echo "❌ Bundle size ($ACTUAL_SIZE KB) exceeds limit ($MAX_SIZE KB)"
+        exit 1
+      else
+        echo "✅ Bundle size is acceptable: $ACTUAL_SIZE KB / $MAX_SIZE KB"
+      fi
+  allow_failure: true
+  only:
+    - merge_requests
+
+# ==================== CODE QUALITY (BONUS) ====================
+
+code-quality:complexity:
+  stage: lint
+  dependencies:
+    - install:frontend
+  script:
+    - cd frontend
+    - |
+      echo "Checking for excessively complex files..."
+      # Count lines in each component (simple complexity metric)
+      find app components -name "*.tsx" -o -name "*.ts" | while read file; do
+        lines=$(wc -l < "$file")
+        if [ $lines -gt 300 ]; then
+          echo "⚠️  $file has $lines lines (consider refactoring)"
+        fi
+      done
+  allow_failure: true
+  only:
+    - merge_requests
+
+# ==================== CLEANUP DEAD CODE (BONUS) ====================
+
+check:dead-files:
+  stage: lint
+  script:
+    - |
+      echo "Checking for potential dead files..."
+      # Check for 'copy' files that might be unused
+      cd frontend
+      if ls app/*copy*.tsx 2>/dev/null || ls components/*copy*.tsx 2>/dev/null; then
+        echo "⚠️  Found potential dead 'copy' files. Consider removing them."
+        ls app/*copy*.tsx 2>/dev/null || true
+        ls components/*copy*.tsx 2>/dev/null || true
+      else
+        echo "✅ No obvious dead 'copy' files found"
+      fi
+  allow_failure: true
+  only:
+    - schedules
+
+# ==================== VERCEL DEPLOYMENT ====================
+
+.deploy-vercel:
+  stage: deploy
+  image: node:20-alpine
+  before_script:
+    - npm install -g vercel@latest
+    - cd frontend
+  script:
+    - |
+      echo "Deploying to Vercel..."
+      vercel pull --yes --environment=$VERCEL_ENV --token=$VERCEL_TOKEN
+      vercel build --token=$VERCEL_TOKEN $VERCEL_BUILD_FLAGS
+      vercel deploy --prebuilt --token=$VERCEL_TOKEN $VERCEL_DEPLOY_FLAGS > deployment-url.txt
+      echo "Deployment URL:"
+      cat deployment-url.txt
+  artifacts:
+    paths:
+      - frontend/deployment-url.txt
+    expire_in: 1 week
+
+# Deploy to Vercel Preview (for all branches except main)
+deploy:vercel-preview:
+  extends: .deploy-vercel
+  variables:
+    VERCEL_ENV: "preview"
+    VERCEL_BUILD_FLAGS: ""
+    VERCEL_DEPLOY_FLAGS: ""
+  environment:
+    name: preview/$CI_COMMIT_REF_SLUG
+    url: $CI_ENVIRONMENT_URL
+    on_stop: cleanup:vercel-preview
+  dependencies:
+    - install:frontend
+  only:
+    - merge_requests
+    - branches
+  except:
+    - main
+
+# Deploy to Vercel Production (main branch only)
+deploy:vercel-production:
+  extends: .deploy-vercel
+  variables:
+    VERCEL_ENV: "production"
+    VERCEL_BUILD_FLAGS: "--prod"
+    VERCEL_DEPLOY_FLAGS: "--prod"
+  environment:
+    name: production
+    url: $CI_ENVIRONMENT_URL
+  dependencies:
+    - install:frontend
+  only:
+    - main
+  when: manual  # Require manual approval for production deployments
+
+# Cleanup preview deployments when merge request is closed
+cleanup:vercel-preview:
+  stage: deploy
+  image: node:20-alpine
+  before_script:
+    - npm install -g vercel@latest
+  script:
+    - |
+      echo "Cleaning up preview deployment..."
+      # Note: This is a placeholder - Vercel CLI doesn't have a direct cleanup command
+      # Preview deployments are automatically managed by Vercel
+      echo "Preview deployments are automatically managed by Vercel"
+  environment:
+    name: preview/$CI_COMMIT_REF_SLUG
+    action: stop
+  when: manual
+  only:
+    - merge_requests

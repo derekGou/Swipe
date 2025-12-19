@@ -1,4 +1,4 @@
-# Project Charter: GestureSlide
+# Project Charter: Swipe
 
 **Gesture-Controlled Slideshow Presentation Tool**  
 **Document Version:** 1.0  
@@ -9,7 +9,7 @@
 
 ## Executive Summary
 
-GestureSlide is an innovative presentation tool that revolutionizes how users interact with slideshow presentations through natural hand gestures. By leveraging computer vision and gesture recognition technology, the application enables users to control presentations using intuitive hand movements such as swiping to change slides, pinching to zoom, and custom gestures for specific actions.
+Swipe is an innovative presentation tool that revolutionizes how users interact with slideshow presentations through natural hand gestures. By leveraging computer vision and gesture recognition technology, the application enables users to control presentations using intuitive hand movements such as swiping to change slides, pinching to zoom, and custom gestures for specific actions.
 
 ---
 
@@ -207,11 +207,22 @@ GestureSlide is an innovative presentation tool that revolutionizes how users in
 
 ---
 
+## Sprint and Planning
+
+Scrum Master is Pasha Khoshkebari. He is in charge of planning all future sprints.
+
+- **Sprint** 1: Research and understand existing libraries that use MediaPipe
+- **Sprint 2**: Further testing on potential libraries and models we can use
+- **Sprint** 3: Develop an initial MVP of a gesture recognition model and pdf viwer that supports custom functions.
+- **Sprint** 4: Connect MPV of gesture recognition model and pdf viewer to one complete app and use it as MVP and testing.
+- **Sprint** 5: Use feedback from MVP to train a more accurate gesture recognition model and refine the PDF viewer to support uploading custom PDFs. Also, refine design on the PDF viewer.
+- **Sprint** 6: Final merge request and final touch ups.
+
 ## Deliverables
 
 ### Technical Deliverables
 
-- **GestureSlide Web Application:** Fully functional Next.js application
+- **Swipe Web Application:** Fully functional Next.js application
 - **Python Backend API:** Gesture processing and presentation management API
 - **Gesture Recognition Engine:** Computer vision-powered gesture detection system
 - **Documentation Suite:** Technical documentation, API references, and user guides
@@ -244,7 +255,7 @@ GestureSlide is an innovative presentation tool that revolutionizes how users in
 
 ## Approval and Sign-off
 
-This project charter serves as the formal agreement between all stakeholders regarding the scope, objectives, and success criteria for the GestureSlide project. All team members and stakeholders acknowledge their commitment to the goals and deliverables outlined in this document.
+This project charter serves as the formal agreement between all stakeholders regarding the scope, objectives, and success criteria for the Swipe project. All team members and stakeholders acknowledge their commitment to the goals and deliverables outlined in this document.
 
 ---
 
